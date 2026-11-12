@@ -37,14 +37,14 @@
 #include "jpeg_nbits.h"
 
 #if defined(__x86_64__) && defined(__ILP32__)
-typedef unsigned long long bit_buf_type;
+typedef unsigned __int64 bit_buf_type;
 #else
 typedef size_t bit_buf_type;
 #endif
 
 #if defined(WITH_SIMD) && \
     SIMD_ARCHITECTURE != ARM64 && SIMD_ARCHITECTURE != ARM
-typedef unsigned long long simd_bit_buf_type;
+typedef unsigned __int64 simd_bit_buf_type;
 #else
 typedef bit_buf_type simd_bit_buf_type;
 #endif

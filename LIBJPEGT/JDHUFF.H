@@ -44,7 +44,7 @@ typedef size_t bit_buf_type;            /* type of bit-extraction buffer */
 
 #elif defined(__x86_64__) && defined(__ILP32__)
 
-typedef unsigned long long bit_buf_type; /* type of bit-extraction buffer */
+typedef unsigned __int64 bit_buf_type; /* type of bit-extraction buffer */
 #define BIT_BUF_SIZE  64                 /* size of buffer in bits */
 
 #else

@@ -27,7 +27,7 @@
 #ifndef WITH_SIMD
 typedef int DCTELEM;
 typedef unsigned int UDCTELEM;
-typedef unsigned long long UDCTELEM2;
+typedef unsigned __int64 UDCTELEM2;
 #else
 typedef short DCTELEM;
 typedef unsigned short UDCTELEM;
@@ -35,7 +35,7 @@ typedef unsigned int UDCTELEM2;
 #endif
 #else
 typedef JLONG DCTELEM;
-typedef unsigned long long UDCTELEM2;
+typedef unsigned __int64 UDCTELEM2;
 #endif
 
 typedef MULTIPLIER ISLOW_MULT_TYPE;  /* short or int, whichever is faster */

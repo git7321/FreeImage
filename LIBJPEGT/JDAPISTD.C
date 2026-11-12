@@ -162,7 +162,7 @@ _jpeg_crop_scanline(j_decompress_ptr cinfo, JDIMENSION *xoffset,
     ERREXIT(cinfo, JERR_BAD_CROP_SPEC);
 
   if (*width == 0 ||
-      (unsigned long long)(*xoffset) + *width > cinfo->output_width)
+      (unsigned __int64)(*xoffset) + *width > cinfo->output_width)
     ERREXIT(cinfo, JERR_WIDTH_OVERFLOW);
 
   if (*width == cinfo->output_width)
@@ -378,7 +378,7 @@ _jpeg_skip_scanlines(j_decompress_ptr cinfo, JDIMENSION num_lines)
   if (cinfo->global_state != DSTATE_SCANNING)
     ERREXIT1(cinfo, JERR_BAD_STATE, cinfo->global_state);
 
-  if ((unsigned long long)cinfo->output_scanline + num_lines >=
+  if ((unsigned __int64)cinfo->output_scanline + num_lines >=
       cinfo->output_height) {
     num_lines = cinfo->output_height - cinfo->output_scanline;
     cinfo->output_scanline = cinfo->output_height;
