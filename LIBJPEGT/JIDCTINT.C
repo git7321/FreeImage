@@ -677,7 +677,6 @@ _jpeg_idct_3x3(j_decompress_ptr cinfo, jpeg_component_info *compptr,
     tmp12 = MULTIPLY(tmp2, FIX(0.707106781));
     tmp10 = tmp0 + tmp12;
     tmp2 = tmp0 - tmp12 - tmp12;
-
     tmp12 = (JLONG)wsptr[1];
     tmp0 = MULTIPLY(tmp12, FIX(1.224744871));
 

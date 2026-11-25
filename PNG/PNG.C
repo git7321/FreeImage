@@ -14,28 +14,31 @@ typedef png_libpng_version_1_5_20 Your_png_h_is_not_version_1_5_20;
 void PNGAPI
 png_set_sig_bytes(png_structp png_ptr, int num_bytes)
 {
+   unsigned int nb = (unsigned int)num_bytes;
+
    png_debug(1, "in png_set_sig_bytes");
 
    if (png_ptr == NULL)
       return;
-   png_ptr->sig_bytes = (png_byte)(num_bytes < 0 ? 0 : num_bytes);
+
+   if (num_bytes < 0)
+      nb = 0;
+
+   png_ptr->sig_bytes = (png_byte)nb;
 }
 
 int PNGAPI
 png_sig_cmp(png_const_bytep sig, png_size_t start, png_size_t num_to_check)
 {
-   png_byte png_signature[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+   static const png_byte png_signature[8] = {137, 80, 78, 71, 13, 10, 26, 10};
 
-   if (num_to_check > 8)
-      num_to_check = 8;
-
-   else if (num_to_check < 1)
-      return (-1);
+   if (num_to_check < 1)
+      return -1;
 
    if (start > 7)
-      return (-1);
+      return -1;
 
-   if (start + num_to_check > 8)
+   if (num_to_check > (png_size_t)(8 - start))
       num_to_check = 8 - start;
 
    return ((int)(png_memcmp(&sig[start], &png_signature[start], num_to_check)));
@@ -58,7 +61,7 @@ png_zalloc,(voidpf png_ptr, uInt items, uInt size),PNG_ALLOCATED)
    p=(png_structp)png_ptr;
    save_flags=p->flags;
 
-   if (items > PNG_UINT_32_MAX/size)
+   if (items > (uInt)(PNG_UINT_32_MAX/size))
    {
      return (NULL);
    }

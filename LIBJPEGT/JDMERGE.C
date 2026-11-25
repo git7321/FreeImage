@@ -400,6 +400,9 @@ _jinit_merged_upsampler(j_decompress_ptr cinfo)
 
   if (cinfo->max_v_samp_factor == 2) {
     upsample->pub._upsample = merged_2v_upsample;
+  if (cinfo->scale_num * DCTSIZE > cinfo->scale_denom * 8 &&
+        cinfo->scale_num % 2 == 1)
+      upsample->pub.need_context_rows = TRUE;
 #ifdef WITH_SIMD
     if (jsimd_set_h2v2_merged_upsample(cinfo))
       upsample->upmethod = jsimd_h2v2_merged_upsample;

@@ -26,9 +26,6 @@ typedef struct {
   int total_passes;             /* total # of passes needed */
 
   int scan_number;              /* current index in scan_info[] */
-
-  const char *jpeg_version;
-
 } my_comp_master;
 
 typedef my_comp_master *my_master_ptr;

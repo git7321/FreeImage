@@ -956,11 +956,6 @@ EXTERN(int) jpeg_read_header(j_decompress_ptr cinfo, boolean require_image);
 #define JPEG_SUSPENDED           0 /* Suspended due to lack of input data */
 #define JPEG_HEADER_OK           1 /* Found valid image datastream */
 #define JPEG_HEADER_TABLES_ONLY  2 /* Found valid table-specs-only datastream */
-/* If you pass require_image = TRUE (normal case), you need not check for
- * a TABLES_ONLY return code; an abbreviated file will cause an error exit.
- * JPEG_SUSPENDED is only possible if you use a data source module that can
- * give a suspension return (the stdio source module doesn't).
- */
 
 /* Main entry points for decompression */
 EXTERN(boolean) jpeg_start_decompress(j_decompress_ptr cinfo);

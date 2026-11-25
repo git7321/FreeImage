@@ -12,16 +12,6 @@
  * file.
  *
  * This file contains upsampling routines.
- *
- * Upsampling input data is counted in "row groups".  A row group is defined to
- * be (v_samp_factor * DCT_scaled_size / min_DCT_scaled_size) sample rows of
- * each component.  Upsampling will normally produce max_v_samp_factor rows of
- * each component from each row group (but this could vary if the upsampler is
- * applying a scale factor of its own).
- *
- * An excellent reference for image resampling is
- *   Digital Image Warping, George Wolberg, 1990.
- *   Pub. by IEEE Computer Society Press, Los Alamitos, CA. ISBN 0-8186-8944-7.
  */
 
 #include "jinclude.h"

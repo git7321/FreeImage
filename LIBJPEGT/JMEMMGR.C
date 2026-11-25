@@ -853,7 +853,6 @@ jinit_memory_mgr(j_common_ptr cinfo)
   mem->pub.self_destruct = self_destruct;
 
   mem->pub.max_alloc_chunk = MAX_ALLOC_CHUNK;
-
   mem->pub.max_memory_to_use = max_to_use;
 
   for (pool = JPOOL_NUMPOOLS - 1; pool >= JPOOL_PERMANENT; pool--) {
