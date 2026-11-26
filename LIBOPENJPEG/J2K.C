@@ -6727,11 +6727,11 @@ OPJ_BOOL opj_j2k_setup_encoder(opj_j2k_t *p_j2k,
             parameters->max_comp_size;
     cp->rsiz = parameters->rsiz;
     cp->m_specific_param.m_enc.m_disto_alloc = (OPJ_UINT32)
-            parameters->cp_disto_alloc & 1u;
+            parameters->cp_disto_alloc & 1U;
     cp->m_specific_param.m_enc.m_fixed_alloc = (OPJ_UINT32)
-            parameters->cp_fixed_alloc & 1u;
+            parameters->cp_fixed_alloc & 1U;
     cp->m_specific_param.m_enc.m_fixed_quality = (OPJ_UINT32)
-            parameters->cp_fixed_quality & 1u;
+            parameters->cp_fixed_quality & 1U;
 
     /* mod fixed_quality */
     if (parameters->cp_fixed_alloc && parameters->cp_matrice) {

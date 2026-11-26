@@ -349,13 +349,13 @@ static OPJ_BOOL opj_pi_next_rpcl(opj_pi_iterator_t * pi)
                 OPJ_UINT32 dx, dy;
                 res = &comp->resolutions[resno];
                 if (res->pdx + comp->numresolutions - 1 - resno < 32 &&
-                        comp->dx <= UINT_MAX / (1u << (res->pdx + comp->numresolutions - 1 - resno))) {
-                    dx = comp->dx * (1u << (res->pdx + comp->numresolutions - 1 - resno));
+                        comp->dx <= UINT_MAX / (1U << (res->pdx + comp->numresolutions - 1 - resno))) {
+                    dx = comp->dx * (1U << (res->pdx + comp->numresolutions - 1 - resno));
                     pi->dx = !pi->dx ? dx : opj_uint_min(pi->dx, dx);
                 }
                 if (res->pdy + comp->numresolutions - 1 - resno < 32 &&
-                        comp->dy <= UINT_MAX / (1u << (res->pdy + comp->numresolutions - 1 - resno))) {
-                    dy = comp->dy * (1u << (res->pdy + comp->numresolutions - 1 - resno));
+                        comp->dy <= UINT_MAX / (1U << (res->pdy + comp->numresolutions - 1 - resno))) {
+                    dy = comp->dy * (1U << (res->pdy + comp->numresolutions - 1 - resno));
                     pi->dy = !pi->dy ? dy : opj_uint_min(pi->dy, dy);
                 }
             }
@@ -486,13 +486,13 @@ static OPJ_BOOL opj_pi_next_pcrl(opj_pi_iterator_t * pi)
                 OPJ_UINT32 dx, dy;
                 res = &comp->resolutions[resno];
                 if (res->pdx + comp->numresolutions - 1 - resno < 32 &&
-                        comp->dx <= UINT_MAX / (1u << (res->pdx + comp->numresolutions - 1 - resno))) {
-                    dx = comp->dx * (1u << (res->pdx + comp->numresolutions - 1 - resno));
+                        comp->dx <= UINT_MAX / (1U << (res->pdx + comp->numresolutions - 1 - resno))) {
+                    dx = comp->dx * (1U << (res->pdx + comp->numresolutions - 1 - resno));
                     pi->dx = !pi->dx ? dx : opj_uint_min(pi->dx, dx);
                 }
                 if (res->pdy + comp->numresolutions - 1 - resno < 32 &&
-                        comp->dy <= UINT_MAX / (1u << (res->pdy + comp->numresolutions - 1 - resno))) {
-                    dy = comp->dy * (1u << (res->pdy + comp->numresolutions - 1 - resno));
+                        comp->dy <= UINT_MAX / (1U << (res->pdy + comp->numresolutions - 1 - resno))) {
+                    dy = comp->dy * (1U << (res->pdy + comp->numresolutions - 1 - resno));
                     pi->dy = !pi->dy ? dy : opj_uint_min(pi->dy, dy);
                 }
             }
@@ -623,13 +623,13 @@ static OPJ_BOOL opj_pi_next_cprl(opj_pi_iterator_t * pi)
             OPJ_UINT32 dx, dy;
             res = &comp->resolutions[resno];
             if (res->pdx + comp->numresolutions - 1 - resno < 32 &&
-                    comp->dx <= UINT_MAX / (1u << (res->pdx + comp->numresolutions - 1 - resno))) {
-                dx = comp->dx * (1u << (res->pdx + comp->numresolutions - 1 - resno));
+                    comp->dx <= UINT_MAX / (1U << (res->pdx + comp->numresolutions - 1 - resno))) {
+                dx = comp->dx * (1U << (res->pdx + comp->numresolutions - 1 - resno));
                 pi->dx = !pi->dx ? dx : opj_uint_min(pi->dx, dx);
             }
             if (res->pdy + comp->numresolutions - 1 - resno < 32 &&
-                    comp->dy <= UINT_MAX / (1u << (res->pdy + comp->numresolutions - 1 - resno))) {
-                dy = comp->dy * (1u << (res->pdy + comp->numresolutions - 1 - resno));
+                    comp->dy <= UINT_MAX / (1U << (res->pdy + comp->numresolutions - 1 - resno))) {
+                dy = comp->dy * (1U << (res->pdy + comp->numresolutions - 1 - resno));
                 pi->dy = !pi->dy ? dy : opj_uint_min(pi->dy, dy);
             }
         }
@@ -812,8 +812,8 @@ static void opj_get_encoding_parameters(const opj_image_t *p_image,
             l_pdx = l_tccp->prcw[resno];
             l_pdy = l_tccp->prch[resno];
 
-            l_dx = l_img_comp->dx * (1u << (l_pdx + l_tccp->numresolutions - 1 - resno));
-            l_dy = l_img_comp->dy * (1u << (l_pdy + l_tccp->numresolutions - 1 - resno));
+            l_dx = l_img_comp->dx * (1U << (l_pdx + l_tccp->numresolutions - 1 - resno));
+            l_dy = l_img_comp->dy * (1U << (l_pdy + l_tccp->numresolutions - 1 - resno));
 
             /* take the minimum size for dx for each comp and resolution */
             *p_dx_min = opj_uint_min(*p_dx_min, l_dx);
@@ -946,14 +946,14 @@ static void opj_get_all_encoding_parameters(const opj_image_t *p_image,
                 *lResolutionPtr++ = l_pdy;
             }
             if (l_pdx + l_level_no < 32 &&
-                    l_img_comp->dx <= UINT_MAX / (1u << (l_pdx + l_level_no))) {
-                l_dx = l_img_comp->dx * (1u << (l_pdx + l_level_no));
+                    l_img_comp->dx <= UINT_MAX / (1U << (l_pdx + l_level_no))) {
+                l_dx = l_img_comp->dx * (1U << (l_pdx + l_level_no));
                 /* take the minimum size for l_dx for each comp and resolution*/
                 *p_dx_min = opj_uint_min(*p_dx_min, l_dx);
             }
             if (l_pdy + l_level_no < 32 &&
-                    l_img_comp->dy <= UINT_MAX / (1u << (l_pdy + l_level_no))) {
-                l_dy = l_img_comp->dy * (1u << (l_pdy + l_level_no));
+                    l_img_comp->dy <= UINT_MAX / (1U << (l_pdy + l_level_no))) {
+                l_dy = l_img_comp->dy * (1U << (l_pdy + l_level_no));
                 *p_dy_min = opj_uint_min(*p_dy_min, l_dy);
             }
 

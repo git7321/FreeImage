@@ -415,19 +415,19 @@ void rev_read(rev_struct_t *vlcp)
     tmp = val >> 24;  //start with the MSB byte
 
     // test unstuff (previous byte is >0x8F), and this byte is 0x7F
-    bits = 8u - ((vlcp->unstuff && (((val >> 24) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits = 8u - ((vlcp->unstuff && (((val >> 24) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = (val >> 24) > 0x8F; //this is for the next byte
 
     tmp |= ((val >> 16) & 0xFF) << bits; //process the next byte
-    bits += 8u - ((unstuff && (((val >> 16) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && (((val >> 16) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = ((val >> 16) & 0xFF) > 0x8F;
 
     tmp |= ((val >> 8) & 0xFF) << bits;
-    bits += 8u - ((unstuff && (((val >> 8) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && (((val >> 8) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = ((val >> 8) & 0xFF) > 0x8F;
 
     tmp |= (val & 0xFF) << bits;
-    bits += 8u - ((unstuff && ((val & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && ((val & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = (val & 0xFF) > 0x8F;
 
     // now move the read and unstuffed bits into vlcp->tmp
@@ -479,7 +479,7 @@ void rev_init(rev_struct_t *vlcp, OPJ_UINT8* data, int lcup, int scup)
         OPJ_UINT32 d_bits;
         d = *vlcp->data--;  // read one byte and move read pointer
         //check if the last byte was >0x8F (unstuff == true) and this is 0x7F
-        d_bits = 8u - ((vlcp->unstuff && ((d & 0x7F) == 0x7F)) ? 1u : 0u);
+        d_bits = 8u - ((vlcp->unstuff && ((d & 0x7F) == 0x7F)) ? 1U : 0U);
         vlcp->tmp |= d << vlcp->bits; // move data to vlcp->tmp
         vlcp->bits += d_bits;
         vlcp->unstuff = d > 0x8F; // for next byte
@@ -566,20 +566,20 @@ void rev_read_mrp(rev_struct_t *mrp)
     tmp = val >> 24;
 
     //test if the last byte > 0x8F (unstuff must be true) and this is 0x7F
-    bits = 8u - ((mrp->unstuff && (((val >> 24) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits = 8u - ((mrp->unstuff && (((val >> 24) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = (val >> 24) > 0x8F;
 
     //process the next byte
     tmp |= ((val >> 16) & 0xFF) << bits;
-    bits += 8u - ((unstuff && (((val >> 16) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && (((val >> 16) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = ((val >> 16) & 0xFF) > 0x8F;
 
     tmp |= ((val >> 8) & 0xFF) << bits;
-    bits += 8u - ((unstuff && (((val >> 8) & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && (((val >> 8) & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = ((val >> 8) & 0xFF) > 0x8F;
 
     tmp |= (val & 0xFF) << bits;
-    bits += 8u - ((unstuff && ((val & 0x7F) == 0x7F)) ? 1u : 0u);
+    bits += 8u - ((unstuff && ((val & 0x7F) == 0x7F)) ? 1U : 0U);
     unstuff = (val & 0xFF) > 0x8F;
 
     mrp->tmp |= (OPJ_UINT64)tmp << mrp->bits; // move data to mrp pointer
@@ -625,7 +625,7 @@ void rev_init_mrp(rev_struct_t *mrp, OPJ_UINT8* data, int lcup, int len2)
         //read a byte, 0 if no more data
         d = (mrp->size-- > 0) ? *mrp->data-- : 0;
         //check if unstuffing is needed
-        d_bits = 8u - ((mrp->unstuff && ((d & 0x7F) == 0x7F)) ? 1u : 0u);
+        d_bits = 8u - ((mrp->unstuff && ((d & 0x7F) == 0x7F)) ? 1U : 0U);
         mrp->tmp |= d << mrp->bits; // move data to vlcp->tmp
         mrp->bits += d_bits;
         mrp->unstuff = d > 0x8F; // for next byte
@@ -897,7 +897,7 @@ void frwd_read(frwd_struct_t *msp)
 
     assert(msp->bits <= 32); // assert that there is a space for 32 bits
 
-    val = 0u;
+    val = 0U;
     if (msp->size > 3) {
         val = read_le_uint32(msp->data);  // read 32 bits
         msp->data += 4;           // increment pointer
@@ -917,20 +917,20 @@ void frwd_read(frwd_struct_t *msp)
     }
 
     // we accumulate in t and keep a count of the number of bits in bits
-    bits = 8u - (msp->unstuff ? 1u : 0u);
+    bits = 8u - (msp->unstuff ? 1U : 0U);
     t = val & 0xFF;
     unstuff = ((val & 0xFF) == 0xFF);  // Do we need unstuffing next?
 
     t |= ((val >> 8) & 0xFF) << bits;
-    bits += 8u - (unstuff ? 1u : 0u);
+    bits += 8u - (unstuff ? 1U : 0U);
     unstuff = (((val >> 8) & 0xFF) == 0xFF);
 
     t |= ((val >> 16) & 0xFF) << bits;
-    bits += 8u - (unstuff ? 1u : 0u);
+    bits += 8u - (unstuff ? 1U : 0U);
     unstuff = (((val >> 16) & 0xFF) == 0xFF);
 
     t |= ((val >> 24) & 0xFF) << bits;
-    bits += 8u - (unstuff ? 1u : 0u);
+    bits += 8u - (unstuff ? 1U : 0U);
     msp->unstuff = (((val >> 24) & 0xFF) == 0xFF); // for next byte
 
     msp->tmp |= ((OPJ_UINT64)t) << msp->bits;  // move data to msp->tmp
@@ -970,7 +970,7 @@ void frwd_init(frwd_struct_t *msp, const OPJ_UINT8* data, int size,
         //read a byte if the buffer is not exhausted, otherwise set it to X
         d = msp->size-- > 0 ? *msp->data++ : msp->X;
         msp->tmp |= (d << msp->bits);      // store data in msp->tmp
-        msp->bits += 8u - (msp->unstuff ? 1u : 0u); // number of bits added to msp->tmp
+        msp->bits += 8u - (msp->unstuff ? 1U : 0U); // number of bits added to msp->tmp
         msp->unstuff = ((d & 0xFF) == 0xFF); // unstuffing for next byte
     }
     frwd_read(msp); // read 32 bits more
@@ -1057,15 +1057,14 @@ static OPJ_BOOL opj_t1_allocate_buffers(
         if (flagssize > t1->flagssize) {
 
             opj_aligned_free(t1->flags);
-            t1->flags = (opj_flag_t*) opj_aligned_malloc(flagssize);
+            t1->flags = (opj_flag_t*) opj_aligned_malloc(flagssize * sizeof(opj_flag_t));
             if (!t1->flags) {
-                /* FIXME event manager error callback */
                 return OPJ_FALSE;
             }
         }
         t1->flagssize = flagssize;
 
-        memset(t1->flags, 0, flagssize);
+        memset(t1->flags, 0, flagssize * sizeof(opj_flag_t));
     }
 
     t1->w = w;
@@ -1870,7 +1869,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
             if (num_passes > 2) { //do MRP
                 OPJ_UINT32 *cur_sig = y & 0x4 ? sigma1 : sigma2;
                 OPJ_UINT32 *dpp = decoded_data + (y - 4) * stride;
-                OPJ_UINT32 half = 1u << (p - 2); // half the center of the bin
+                OPJ_UINT32 half = 1U << (p - 2); // half the center of the bin
                 OPJ_INT32 i;
                 for (i = 0; i < width; i += 8) {
                     OPJ_UINT32 cwd = rev_fetch_mrp(&magref); // get 32 bit data
@@ -1881,7 +1880,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                         int j;
                         for (j = 0; j < 8; ++j, dp++) { //one column at a time
                             if (sig & col_mask) { // lowest nibble
-                                OPJ_UINT32 sample_mask = 0x11111111u & col_mask; //LSB
+                                OPJ_UINT32 sample_mask = 0x11111111U & col_mask; //LSB
 
                                 if (sig & sample_mask) { //if LSB is set
                                     OPJ_UINT32 sym;
@@ -1979,7 +1978,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                     prev = nxt_sig[0];      // for next group of columns
 
                     if (!stripe_causal) {
-                        cur_mbr[0] |= (t & 0x11111111u) << 3; //propagate up to cur_mbr
+                        cur_mbr[0] |= (t & 0x11111111U) << 3; //propagate up to cur_mbr
                     }
                     cur_mbr[0] &= ~cur_sig[0]; //remove already significance samples
                 }
@@ -2025,7 +2024,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                 }
 
                                 //scan mbr to find a new significant sample
-                                sample_mask = 0x11111111u & col_mask; // LSB
+                                sample_mask = 0x11111111U & col_mask; // LSB
                                 if (mbr & sample_mask) {
                                     assert(dp[0] == 0); // the sample must have been 0
                                     if (cwd & 1) { //if this sample has become significant
@@ -2071,7 +2070,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                     if (cwd & 1) {
                                         OPJ_UINT32 t;
                                         new_sig |= sample_mask;
-                                        t = 0xC0u << (j * 4);
+                                        t = 0xC0U << (j * 4);
                                         mbr |= t & inv_sig;
                                     }
                                     cwd >>= 1;
@@ -2094,7 +2093,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                         continue;
                                     }
 
-                                    sample_mask = 0x11111111u & col_mask;
+                                    sample_mask = 0x11111111U & col_mask;
                                     if (new_sig & sample_mask) {
                                         assert(dp[0] == 0);
                                         dp[0] |= ((cwd & 1) << 31) | val; //put value and sign
@@ -2149,7 +2148,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                 }
 
                 cur_sig = y & 0x4 ? sigma2 : sigma1;
-                memset(cur_sig, 0, ((((OPJ_UINT32)width + 7u) >> 3) + 1u) << 2);
+                memset(cur_sig, 0, ((((OPJ_UINT32)width + 7u) >> 3) + 1U) << 2);
             }
         }
     }
@@ -2161,7 +2160,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
         if (num_passes > 2 && ((height & 3) == 1 || (height & 3) == 2)) {
             OPJ_UINT32 *cur_sig = height & 0x4 ? sigma2 : sigma1; //reversed
             OPJ_UINT32 *dpp = decoded_data + (height & 0xFFFFFC) * stride;
-            OPJ_UINT32 half = 1u << (p - 2);
+            OPJ_UINT32 half = 1U << (p - 2);
             OPJ_INT32 i;
             for (i = 0; i < width; i += 8) {
                 OPJ_UINT32 cwd = rev_fetch_mrp(&magref);
@@ -2256,7 +2255,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
             } else if (height - y == 2) {
                 pattern = 0x33333333u;
             } else if (height - y == 1) {
-                pattern = 0x11111111u;
+                pattern = 0x11111111U;
             }
 
             if (height - y > 4) {
@@ -2274,7 +2273,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                     prev = nxt_sig[0];
 
                     if (!stripe_causal) {
-                        cur_mbr[0] |= (t & 0x11111111u) << 3;
+                        cur_mbr[0] |= (t & 0x11111111U) << 3;
                     }
                     cur_mbr[0] &= ~cur_sig[0];
                 }
@@ -2316,7 +2315,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                 continue;
                             }
 
-                            sample_mask = 0x11111111u & col_mask;
+                            sample_mask = 0x11111111U & col_mask;
                             if (mbr & sample_mask) {
                                 assert(dp[0] == 0);
                                 if (cwd & 1) {
@@ -2361,7 +2360,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                 if (cwd & 1) {
                                     OPJ_UINT32 t;
                                     new_sig |= sample_mask;
-                                    t = 0xC0u << (j * 4);
+                                    t = 0xC0U << (j * 4);
                                     mbr |= t & inv_sig;
                                 }
                                 cwd >>= 1;
@@ -2382,7 +2381,7 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                                     continue;
                                 }
 
-                                sample_mask = 0x11111111u & col_mask;
+                                sample_mask = 0x11111111U & col_mask;
                                 if (new_sig & sample_mask) {
                                     assert(dp[0] == 0);
                                     dp[0] |= ((cwd & 1) << 31) | val;
@@ -2420,7 +2419,6 @@ OPJ_BOOL opj_t1_ht_decode_cblk(opj_t1_t *t1,
                         cnt = 0;
 
                         if (n == 4) {
-                            //horizontally
                             OPJ_UINT32 t = new_sig >> 28;
                             t |= ((t & 0xE) >> 1) | ((t & 7) << 1);
                             cur_mbr[1] |= t & ~cur_sig[1];
