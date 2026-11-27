@@ -48,8 +48,8 @@ BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
 LINK32=link.exe
-# ADD BASE LINK32 kernel32.lib .\libjpegt\libjpegt.lib .\libjxr\libjxr.lib .\LibOpenJPEG\LibOpenJPEG.lib .\LibRawLite\LibRawLite.lib .\openexr\openexr.lib .\PNG\libPNG.lib .\LibTIFF4\libTIFF.lib .\WEBP\libWEBP.lib .\zlib\zlib.lib libcpmt.lib ws2_32.lib msvcrt.lib /nologo /base:"0x787F0000" /version:5.2 /dll /debug /machine:I386 /out:"freeimage.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
-# ADD LINK32 kernel32.lib .\libjpegt\libjpegt.lib .\libjxr\libjxr.lib .\LibOpenJPEG\LibOpenJPEG.lib .\LibRawLite\LibRawLite.lib .\openexr\openexr.lib .\PNG\libPNG.lib .\LibTIFF4\libTIFF.lib .\WEBP\libWEBP.lib .\zlib\zlib.lib libcpmt.lib ws2_32.lib msvcrt.lib /nologo /base:"0x787F0000" /version:5.2 /dll /debug /machine:I386 /out:"freeimage.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
+# ADD BASE LINK32 kernel32.lib .\libjpegt\libjpegt.lib .\libjxr\libjxr.lib .\LibOpenJPEG\LibOpenJPEG.lib .\LibRawLite\LibRawLite.lib .\openexr\openexr.lib .\PNG\libPNG.lib .\LibTIFF4\libTIFF.lib .\WEBP\libWEBP.lib .\zlib\zlib.lib ..\cximage\jbig\jbig.lib libcpmt.lib ws2_32.lib msvcrt.lib /nologo /base:"0x787F0000" /version:5.2 /dll /debug /machine:I386 /out:"freeimage.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
+# ADD LINK32 kernel32.lib .\libjpegt\libjpegt.lib .\libjxr\libjxr.lib .\LibOpenJPEG\LibOpenJPEG.lib .\LibRawLite\LibRawLite.lib .\openexr\openexr.lib .\PNG\libPNG.lib .\LibTIFF4\libTIFF.lib .\WEBP\libWEBP.lib .\zlib\zlib.lib ..\cximage\jbig\jbig.lib libcpmt.lib ws2_32.lib msvcrt.lib /nologo /base:"0x787F0000" /version:5.2 /dll /debug /machine:I386 /out:"freeimage.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
 # Begin Target
 
 # Name "freeimage - Win32 DLL Release"
