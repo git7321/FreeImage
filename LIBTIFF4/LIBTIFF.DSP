@@ -53,8 +53,8 @@ BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
 LINK32=link.exe
-# ADD BASE LINK32 kernel32.lib ..\zlib\zlib.lib ..\libjpegt\libjpegt.lib ..\png\libpng.lib ..\..\cximage\jbig\jbig.lib msvcrt.lib /nologo /base:"0x78780000" /version:5.2 /dll /debug /machine:I386 /out:"libtiff.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
-# ADD LINK32 kernel32.lib ..\zlib\zlib.lib ..\libjpegt\libjpegt.lib ..\png\libpng.lib ..\..\cximage\jbig\jbig.lib msvcrt.lib /nologo /base:"0x78780000" /version:5.2 /dll /debug /machine:I386 /out:"libtiff.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
+# ADD BASE LINK32 kernel32.lib ..\zlib\zlib.lib ..\libjpegt\libjpegt.lib ..\png\libpng.lib msvcrt.lib /nologo /base:"0x78780000" /version:5.2 /dll /debug /machine:I386 /out:"libtiff.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
+# ADD LINK32 kernel32.lib ..\zlib\zlib.lib ..\libjpegt\libjpegt.lib ..\png\libpng.lib msvcrt.lib /nologo /base:"0x78780000" /version:5.2 /dll /debug /machine:I386 /out:"libtiff.dll" /subsystem:windows,4.0 /opt:ref,icf,nowin98 /osversion:5.2 /release /ltcg
 
 !ELSEIF  "$(CFG)" == "libtiff - Win32 LIB Release"
 

@@ -130,7 +130,7 @@ If your big endian system isn't being detected, add an OS specific check
 #define JPEG_SUPPORT 1
 
 /* Support JBIG compression (requires JBIG-KIT library) */
-#define JBIG_SUPPORT 1
+/* #undef JBIG_SUPPORT */
 
 /* Support LogLuv high dynamic range encoding */
 #define LOGLUV_SUPPORT 1
