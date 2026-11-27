@@ -22,18 +22,10 @@
  * OF THIS SOFTWARE.
  */
 
-/*
- * TIFF Library.
- *
- * JBIG Compression Algorithm Support.
- * Contributed by Lee Howard <faxguy@deanox.com>
- *
- */
-
 #include "tiffiop.h"
 
 #ifdef JBIG_SUPPORT
-#include "jbig.h"
+#include "..\cximage\jbig\jbig.h"
 
 static int JBIGSetupDecode(TIFF* tif)
 {
@@ -59,19 +51,7 @@ static int JBIGDecode(TIFF* tif, uint8* buffer, tmsize_t size, uint16 s)
 
 	jbg_dec_init(&decoder);
 
-#if defined(HAVE_JBG_NEWLEN)
 	jbg_newlen(tif->tif_rawdata, (size_t)tif->tif_rawdatasize);
-	/*
-	 * I do not check the return status of jbg_newlen because even if this
-	 * function fails it does not necessarily mean that decoding the image
-	 * will fail.  It is generally only needed for received fax images
-	 * that do not contain the actual length of the image in the BIE
-	 * header.  I do not log when an error occurs because that will cause
-	 * problems when converting JBIG encoded TIFF's to
-	 * PostScript.  As long as the actual image length is contained in the
-	 * BIE header jbg_dec_in should succeed.
-	 */
-#endif /* HAVE_JBG_NEWLEN */
 
 	decodeStatus = jbg_dec_in(&decoder, (unsigned char*)tif->tif_rawdata,
 				  (size_t)tif->tif_rawdatasize, NULL);
@@ -151,10 +131,6 @@ static int JBIGEncode(TIFF* tif, uint8* buffer, tmsize_t size, uint16 s)
 		     &buffer,
 		     JBIGOutputBie,
 		     tif);
-	/*
-	 * jbg_enc_out does the "real" encoding.  As data is encoded,
-	 * JBIGOutputBie is called, which writes the data to the directory.
-	 */
 	jbg_enc_out(&encoder);
 	jbg_enc_free(&encoder);
 
@@ -165,15 +141,9 @@ int TIFFInitJBIG(TIFF* tif, int scheme)
 {
 	assert(scheme == COMPRESSION_JBIG);
 
-	/*
-	 * These flags are set so the JBIG Codec can control when to reverse
-	 * bits and when not to and to allow the jbig decoder and bit reverser
-	 * to write to memory when necessary.
-	 */
 	tif->tif_flags |= TIFF_NOBITREV;
 	tif->tif_flags &= ~TIFF_MAPPED;
 
-	/* Setup the function pointers for encode, decode, and cleanup. */
 	tif->tif_setupdecode = JBIGSetupDecode;
 	tif->tif_decodestrip = JBIGDecode;
 
@@ -184,13 +154,3 @@ int TIFFInitJBIG(TIFF* tif, int scheme)
 }
 
 #endif /* JBIG_SUPPORT */
-
-/* vim: set ts=8 sts=8 sw=8 noet: */
-
-/*
- * Local Variables:
- * mode: c
- * c-basic-offset: 8
- * fill-column: 78
- * End:
- */

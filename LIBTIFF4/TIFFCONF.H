@@ -7,6 +7,10 @@
 #ifndef _TIFFCONF_
 #define _TIFFCONF_
 
+#ifndef TIFFAPI
+#define TIFFAPI __cdecl
+#endif
+
 /* The size of a `int', as computed by sizeof. */
 #define SIZEOF_INT 4
 
@@ -66,12 +70,6 @@
    machine */
 #define HAVE_IEEEFP 1
 
-/* 
------------------------------------------------------------------------
-Byte order
------------------------------------------------------------------------
-*/
-
 /*
 Define WORDS_BIGENDIAN to 1 if your processor stores words with the most
 significant byte first (like Motorola and SPARC, unlike Intel).
@@ -103,7 +101,7 @@ If your big endian system isn't being detected, add an OS specific check
 #define JPEG_SUPPORT 1
 
 /* Support JBIG compression (requires JBIG-KIT library) */
-/* #undef JBIG_SUPPORT */
+#define JBIG_SUPPORT 1
 
 /* Support LogLuv high dynamic range encoding */
 #define LOGLUV_SUPPORT 1
@@ -134,7 +132,7 @@ If your big endian system isn't being detected, add an OS specific check
 #undef LZMA_SUPPORT
 
 /* Support Microsoft Document Imaging format */
-#undef MDI_SUPPORT
+#define MDI_SUPPORT 1
 
 /* Support strip chopping (whether or not to convert single-strip uncompressed
    images to mutiple strips of ~8Kb to reduce memory usage) */
@@ -151,9 +149,6 @@ If your big endian system isn't being detected, add an OS specific check
 /* Pick up YCbCr subsampling info from the JPEG data stream to support files
    lacking the tag (default enabled). */
 #define CHECK_JPEG_YCBCR_SUBSAMPLING 1
-
-/* Support MS MDI magic number files as TIFF */
-/* #undef MDI_SUPPORT */
 
 /*
  * Feature support definitions.
