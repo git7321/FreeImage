@@ -3,10 +3,10 @@
  * For conditions of distribution and use, see copyright notice in zlib.h
  */
 
-#include "zlib.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "zlib.h"
 
 #define TESTFILE "foo.gz"
 
