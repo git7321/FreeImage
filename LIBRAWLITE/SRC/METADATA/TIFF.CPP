@@ -302,7 +302,7 @@ int LibRaw::parse_tiff_ifd(INT64 base)
           ushort val = get2();
           if (val > 5)
             val = 5;
-          pana8.stripe_count = val;
+          pana8.tile_c = val;
         }
         break;
       case 0x0043:
@@ -311,57 +311,57 @@ int LibRaw::parse_tiff_ifd(INT64 base)
           ushort val = get2();
           if (val > 5)
             val = 5;
-          pana8.tag43 = val;
+          pana8.tile_r = val;
         }
         break;
       case 0x0044:
         if (type == LIBRAW_EXIFTAG_TYPE_UNDEFINED && len == 50)
         {
           ushort count = get2();
-          if (count > 5)
-            count = 5;
+          if (count > 12)
+            count = 12;
           for (i = 0; i < count; i++)
-            pana8.stripe_offsets[i] = get4();
+            pana8.tile_offs[i] = get4();
         }
         break;
       case 0x0045:
         if (type == LIBRAW_EXIFTAG_TYPE_UNDEFINED && len == 50)
         {
           ushort count = get2();
-          if (count > 5)
-            count = 5;
+          if (count > 12)
+            count = 12;
           for (i = 0; i < count; i++)
-            pana8.stripe_left[i] = get4();
+            pana8.tile_left[i] = get4();
         }
         break;
       case 0x0046:
         if (type == LIBRAW_EXIFTAG_TYPE_UNDEFINED && len == 50)
         {
           ushort count = get2();
-          if (count > 5)
-            count = 5;
+          if (count > 12)
+            count = 12;
           for (i = 0; i < count; i++)
-            pana8.stripe_compressed_size[i] = get4();
+            pana8.tile_csize[i] = get4();
         }
         break;
       case 0x0047:
         if (type == LIBRAW_EXIFTAG_TYPE_UNDEFINED && len == 26)
         {
           ushort count = get2();
-          if (count > 5)
-            count = 5;
+          if (count > 12)
+            count = 12;
           for (i = 0; i < count; i++)
-            pana8.stripe_width[i] = get2();
+            pana8.tile_wi[i] = get2();
         }
         break;
       case 0x0048:
         if (type == LIBRAW_EXIFTAG_TYPE_UNDEFINED && len == 26)
         {
           ushort count = get2();
-          if (count > 5)
-            count = 5;
+          if (count > 12)
+            count = 12;
           for (i = 0; i < count; i++)
-            pana8.stripe_height[i] = get2();
+            pana8.tile_he[i] = get2();
         }
         break;
 	  case 0x011c: /* 284, Gamma */

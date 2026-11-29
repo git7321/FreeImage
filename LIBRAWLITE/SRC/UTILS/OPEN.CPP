@@ -668,7 +668,8 @@ int LibRaw::open_datastream(LibRaw_abstract_datastream *stream)
 		  }
 		  else if (libraw_internal_data.unpacker_data.pana_encoding == 8)
 		  {
-			  if (libraw_internal_data.unpacker_data.pana8.stripe_count > 0)
+			  int tiles = libraw_internal_data.unpacker_data.pana8.tile_c * libraw_internal_data.unpacker_data.pana8.tile_r;
+            if (tiles > 0 && tiles <= 12)
 				  load_raw = &LibRaw::panasonicC8_load_raw;
 			  else
 				  imgdata.idata.raw_count = 0;

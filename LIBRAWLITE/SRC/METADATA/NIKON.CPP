@@ -563,7 +563,7 @@ uchar *cj_block, *ck_block;
       }
       stmread (imNikon.PictureControlName, 20, ifp);
       stmread (imNikon.PictureControlBase, 20, ifp);
-      if (!strncmp(imNikon.PictureControlBase, "STANDARD(HLG)", 13))
+      if (strstr(imNikon.PictureControlBase, "(HLG)"))
       {
         imCommon.ExposureCalibrationShift -= 2;
       }
