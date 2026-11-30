@@ -22,8 +22,9 @@ void LibRaw::vc5_dng_load_raw_placeholder()
 {
     // placeholder only, real decoding implemented in GPR SDK
     if(!dng_version)
-    	throw LIBRAW_EXCEPTION_IO_EOF; // never reached
-    throw LIBRAW_EXCEPTION_UNSUPPORTED_FORMAT;
+    	throw LIBRAW_EXCEPTION_IO_EOF;
+        else
+    	throw LIBRAW_EXCEPTION_UNSUPPORTED_FORMAT;
 }
 void LibRaw::jxl_dng_load_raw_placeholder()
 {
@@ -199,9 +200,22 @@ void LibRaw::lossy_dng_load_raw()
 
   if (meta_offset)
   {
+	int ifdindex = find_ifd_by_offset(data_offset);
     fseek(ifp, meta_offset, SEEK_SET);
     order = 0x4d4d;
     ntags = get4();
+	if (ifdindex >= 0 && tiff_ifd[ifdindex].dng_levels.rawopcodes[1].len > 0)
+	{
+		if (ntags > tiff_ifd[ifdindex].dng_levels.rawopcodes[1].len / 16)
+			ntags = tiff_ifd[ifdindex].dng_levels.rawopcodes[1].len / 16;
+	}
+	else
+	{
+		if (ntags > 1024 * 256)
+			ntags = 1024 * 256;
+	}
+    if (INT64(ntags) * 16 > ifp->size() - ftell(ifp))
+      ntags = 0;
     while (ntags--)
     {
       opcode = get4();

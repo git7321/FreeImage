@@ -1,7 +1,7 @@
 /* -*- C++ -*-
  * File: crx.cpp
  * Copyright (C) 2018-2019 Alexey Danilchenko
- * Copyright (C) 2019 Alex Tutubalin, LibRaw LLC
+ * Copyright (C) 2019-2026 Alex Tutubalin, LibRaw LLC
  *
    Canon CR3 file decoder
 
@@ -32,14 +32,12 @@ it under the terms of the one of two licenses as you choose:
 #elif defined(_MSC_VER) && _MSC_VER > 1400
 #define libraw_inline __forceinline
 #else
-#define libraw_inline inline
 extern "C" unsigned char _BitScanReverse(unsigned long* Index, unsigned long Mask);
+#define libraw_inline inline
 #endif
 
-// this should be divisible by 4
 #define CRX_BUF_SIZE 0x10000
 #if !defined(_WIN32) || (defined(__GNUC__) && !defined(__INTRINSIC_SPECIAL__BitScanReverse))
-/* __INTRINSIC_SPECIAL__BitScanReverse found in MinGW32-W64 v7.30 headers, may be there is a better solution? */
 typedef uint32_t DWORD;
 libraw_inline void _BitScanReverse(DWORD *Index, unsigned long Mask)
 {
@@ -136,6 +134,7 @@ struct CrxQStep
   uint32_t *qStepTbl;
   int width;
   int height;
+  INT64 maxidx;
 };
 
 struct CrxTile
@@ -169,8 +168,10 @@ struct CrxImage
   CrxTile *tiles;
   uint64_t mdatOffset;
   uint64_t mdatSize;
-  int16_t *outBufs[4]; // one per plane
+  int16_t *outBufs[4];
   int16_t *planeBuf;
+  uint64_t outBuf_lim;
+  uint64_t planeBuf_lim;
   LibRaw_abstract_datastream *input;
 #ifdef LIBRAW_CR3_MEMPOOL
   libraw_memmgr memmgr;
@@ -220,7 +221,7 @@ static inline void crxFillBuffer(CrxBitstream *bitStrm)
       bitStrm->input->unlock();
 #endif
     }
-    if (bitStrm->curBufSize < 1) // nothing read
+    if (bitStrm->curBufSize < 1)
       throw LIBRAW_EXCEPTION_IO_EOF;
     bitStrm->mdatSize -= bitStrm->curBufSize;
   }
@@ -260,7 +261,7 @@ libraw_inline int crxBitstreamGetZeros(CrxBitstream *bitStrm)
         bitsLeft += 32;
       }
       if (bitStrm->curBufSize < bitStrm->curPos + 1)
-        break; // error
+        break;
       nextData = bitStrm->mdatBuf[bitStrm->curPos++];
       crxFillBuffer(bitStrm);
       if (nextData)
@@ -285,7 +286,6 @@ libraw_inline uint32_t crxBitstreamGetBits(CrxBitstream *bitStrm, int bits)
 
   if (bitsLeft < bits)
   {
-    // get them from stream
     if (bitStrm->curPos + 4 <= bitStrm->curBufSize)
     {
       nextWord = _byteswap_ulong(*(uint32_t *)(bitStrm->mdatBuf + bitStrm->curPos));
@@ -296,18 +296,17 @@ libraw_inline uint32_t crxBitstreamGetBits(CrxBitstream *bitStrm, int bits)
       bitStrm->bitData = nextWord << (bits - bitsLeft);
       return result;
     }
-    // less than a word left - read byte at a time
     do
     {
       if (bitStrm->curPos >= bitStrm->curBufSize)
-        break; // error
+        break;
       bitsLeft += 8;
       nextByte = bitStrm->mdatBuf[bitStrm->curPos++];
       crxFillBuffer(bitStrm);
       bitData |= nextByte << (32 - bitsLeft);
     } while (bitsLeft < bits);
   }
-  result = bitData >> (32 - bits); // 32-bits
+  result = bitData >> (32 - bits);
   bitStrm->bitData = bitData << bits;
   bitStrm->bitsLeft = bitsLeft - bits;
   return result;
@@ -344,17 +343,14 @@ libraw_inline void crxDecodeSymbolL1(CrxBandParam *param, int32_t doMedianPredic
   else
     param->lineBuf1[1] = param->lineBuf0[1];
 
-  // get next error symbol
   uint32_t bitCode = crxBitstreamGetZeros(&param->bitStream);
   if (bitCode >= 41)
     bitCode = crxBitstreamGetBits(&param->bitStream, 21);
   else if (param->kParam)
     bitCode = crxBitstreamGetBits(&param->bitStream, param->kParam) | (bitCode << param->kParam);
 
-  // add converted (+/-) error code to predicted value
   param->lineBuf1[1] += -(int32_t)(bitCode & 1) ^ (int32_t)(bitCode >> 1);
 
-  // for not end of the line - use one symbol ahead to estimate next K
   if (notEOL)
   {
     int32_t nextDelta = (param->lineBuf0[2] - param->lineBuf0[1]) << 1;
@@ -362,7 +358,6 @@ libraw_inline void crxDecodeSymbolL1(CrxBandParam *param, int32_t doMedianPredic
     ++param->lineBuf0;
   }
 
-  // update K parameter
   param->kParam = crxPredictKParameter(param->kParam, bitCode, 15);
 
   ++param->lineBuf1;
@@ -411,10 +406,8 @@ int crxDecodeLine(CrxBandParam *param)
 
         length -= nSyms;
 
-        // copy symbol nSyms times
         param->lineBuf0 += nSyms;
 
-        // copy symbol nSyms times
         while (nSyms-- > 0)
         {
           param->lineBuf1[1] = param->lineBuf1[0];
@@ -441,7 +434,6 @@ libraw_inline void crxDecodeSymbolL1Rounded(CrxBandParam *param, int32_t doSym =
 
   if (doSym)
   {
-    // calculate the next symbol gradient
     int32_t symb[4];
     int32_t deltaH = param->lineBuf0[1] - param->lineBuf0[0];
     symb[2] = param->lineBuf1[0];
@@ -527,10 +519,8 @@ int crxDecodeLineRounded(CrxBandParam *param)
       }
       length -= nSyms;
 
-      // copy symbol nSyms times
       param->lineBuf0 += nSyms;
 
-      // copy symbol nSyms times
       while (nSyms-- > 0)
       {
         param->lineBuf1[1] = param->lineBuf1[0];
@@ -676,7 +666,6 @@ int crxDecodeTopLine(CrxBandParam *param)
 
   int32_t length = param->subbandWidth;
 
-  // read the line from bitstream
   for (; length > 1; --length)
   {
     if (param->lineBuf1[0])
@@ -712,7 +701,6 @@ int crxDecodeTopLine(CrxBandParam *param)
 
         length -= nSyms;
 
-        // copy symbol nSyms times
         while (nSyms-- > 0)
         {
           param->lineBuf1[1] = param->lineBuf1[0];
@@ -760,7 +748,6 @@ int crxDecodeTopLineRounded(CrxBandParam *param)
 
   int32_t length = param->subbandWidth;
 
-  // read the line from bitstream
   for (; length > 1; --length)
   {
     if (_abs(param->lineBuf1[0]) > param->roundedBitsMask)
@@ -797,7 +784,6 @@ int crxDecodeTopLineRounded(CrxBandParam *param)
 
       length -= nSyms;
 
-      // copy symbol nSyms times
       while (nSyms-- > 0)
       {
         param->lineBuf1[1] = param->lineBuf1[0];
@@ -889,7 +875,6 @@ int crxDecodeTopLineNoRefPrevLine(CrxBandParam *param)
 
       length -= nSyms;
 
-      // copy symbol nSyms times
       while (nSyms-- > 0)
       {
         param->lineBuf2[0] = 0;
@@ -1054,7 +1039,7 @@ int crxUpdateQparam(CrxSubband *subband)
   else if (subband->kParam)
     bitCode = crxBitstreamGetBits(&subband->bandParam->bitStream, subband->kParam) | (bitCode << subband->kParam);
 
-  subband->qParam += -(int32_t)(bitCode & 1) ^ (int32_t)(bitCode >> 1); // converting encoded to signed integer
+  subband->qParam += -(int32_t)(bitCode & 1) ^ (int32_t)(bitCode >> 1);
   subband->kParam = crxPredictKParameter(subband->kParam, bitCode);
   if (subband->kParam > 7)
     return -1;
@@ -1068,6 +1053,12 @@ libraw_inline int getSubbandRow(CrxSubband *band, int row)
              : (row < band->height - band->rowEndAddOn ? row - band->rowEndAddOn
                                                        : band->height - band->rowEndAddOn - band->rowStartAddOn - 1);
 }
+
+static libraw_inline INT64 _limit64(INT64 idx, INT64 limit)
+{
+	return idx < 0 ? 0 : (idx > limit ? limit : idx);
+}
+
 int crxDecodeLineWithIQuantization(CrxSubband *band, CrxQStep *qStep)
 {
   if (!band->dataSize)
@@ -1084,29 +1075,27 @@ int crxDecodeLineWithIQuantization(CrxSubband *band, CrxQStep *qStep)
   if (band->width <= 0)
     return 0;
 
-  // update band buffers
   int32_t *bandBuf = (int32_t *)band->bandBuf;
   if (qStep)
   {
-    // new version
-    uint32_t *qStepTblPtr = &qStep->qStepTbl[qStep->width * getSubbandRow(band, band->bandParam->curLine - 1)];
+	INT64 baseoff = INT64(qStep->width) * INT64(getSubbandRow(band, band->bandParam->curLine - 1));
 
     for (int i = 0; i < band->colStartAddOn; ++i)
     {
-      int32_t quantVal = band->qStepBase + ((qStepTblPtr[0] * band->qStepMult) >> 3);
+      int32_t quantVal = band->qStepBase + ((qStep->qStepTbl[_limit64(baseoff,qStep->maxidx)] * band->qStepMult) >> 3);
       bandBuf[i] *= _constrain(quantVal, 1, 0x168000);
     }
 
     for (int i = band->colStartAddOn; i < band->width - band->colEndAddOn; ++i)
     {
       int32_t quantVal =
-          band->qStepBase + ((qStepTblPtr[(i - band->colStartAddOn) >> band->levelShift] * band->qStepMult) >> 3);
+          band->qStepBase + ((qStep->qStepTbl[_limit64(baseoff+((i - band->colStartAddOn) >> band->levelShift),qStep->maxidx)] * band->qStepMult) >> 3);
       bandBuf[i] *= _constrain(quantVal, 1, 0x168000);
     }
     int lastIdx = (band->width - band->colEndAddOn - band->colStartAddOn - 1) >> band->levelShift;
     for (int i = band->width - band->colEndAddOn; i < band->width; ++i)
     {
-      int32_t quantVal = band->qStepBase + ((qStepTblPtr[lastIdx] * band->qStepMult) >> 3);
+      int32_t quantVal = band->qStepBase + ((qStep->qStepTbl[_limit64(baseoff+lastIdx,qStep->maxidx)] * band->qStepMult) >> 3);
       bandBuf[i] *= _constrain(quantVal, 1, 0x168000);
     }
   }
@@ -1240,12 +1229,12 @@ int crxIdwt53FilterDecode(CrxPlaneComp *comp, int32_t level, CrxQStep *qStep)
       if (crxIdwt53FilterDecode(comp, level - 1, qStep))
         return -1;
     }
-    else if (crxDecodeLineWithIQuantization(sband, qStepLevel)) // LL band
+    else if (crxDecodeLineWithIQuantization(sband, qStepLevel))
       return -1;
 
-    if (crxDecodeLineWithIQuantization(sband + 1, qStepLevel) || // HL band
-        crxDecodeLineWithIQuantization(sband + 2, qStepLevel) || // LH band
-        crxDecodeLineWithIQuantization(sband + 3, qStepLevel))   // HH band
+    if (crxDecodeLineWithIQuantization(sband + 1, qStepLevel) ||
+        crxDecodeLineWithIQuantization(sband + 2, qStepLevel) ||
+        crxDecodeLineWithIQuantization(sband + 3, qStepLevel))
       return -1;
   }
 
@@ -1283,7 +1272,6 @@ int crxIdwt53FilterTransform(CrxPlaneComp *comp, uint32_t level)
         wavelet->lineBuf[1] = wavelet->lineBuf[2];
         wavelet->lineBuf[2] = lineBufL1;
 
-        // process L bands
         if (wavelet->width <= 1)
         {
           lineBufL0[0] = band0Buf[0];
@@ -1326,7 +1314,6 @@ int crxIdwt53FilterTransform(CrxPlaneComp *comp, uint32_t level)
             lineBufL0[1] = band1Buf[0] + lineBufL0[0];
         }
 
-        // process H bands
         lineBufL0 = wavelet->lineBuf[0];
         lineBufL1 = wavelet->lineBuf[1];
         for (int32_t i = 0; i < wavelet->width; i++)
@@ -1380,7 +1367,6 @@ int crxIdwt53FilterTransform(CrxPlaneComp *comp, uint32_t level)
     wavelet->lineBuf[1] = wavelet->lineBuf[2];
     wavelet->lineBuf[2] = lineBufL1;
 
-    // process L bands
     if (wavelet->width <= 1)
     {
       lineBufL0[0] = band0Buf[0];
@@ -1450,7 +1436,6 @@ int crxIdwt53FilterTransform(CrxPlaneComp *comp, uint32_t level)
       }
     }
 
-    // process H bands
     lineBufL0 = wavelet->lineBuf[0];
     lineBufL1 = wavelet->lineBuf[1];
     lineBufL2 = wavelet->lineBuf[2];
@@ -1513,7 +1498,6 @@ int crxIdwt53FilterInitialize(CrxPlaneComp *comp, int32_t level, CrxQStep *qStep
         int32_t *band2Buf = wavelet->subband2Buf;
         int32_t *band3Buf = wavelet->subband3Buf;
 
-        // process L band
         if (wavelet->width <= 1)
           lineBufL2[0] = band2Buf[0];
         else
@@ -1558,7 +1542,6 @@ int crxIdwt53FilterInitialize(CrxPlaneComp *comp, int32_t level, CrxQStep *qStep
           }
         }
 
-        // process H band
         for (int32_t i = 0; i < wavelet->width; i++)
           lineBufH0[i] = lineBufL0[i] - ((lineBufL1[i] + lineBufL2[i] + 2) >> 2);
       }
@@ -1580,7 +1563,6 @@ int crxIdwt53FilterInitialize(CrxPlaneComp *comp, int32_t level, CrxQStep *qStep
       int32_t *band0Buf = wavelet->subband0Buf;
       int32_t *band1Buf = wavelet->subband1Buf;
 
-      // process H band
       if (wavelet->width <= 1)
         lineBufH0[0] = band0Buf[0];
       else
@@ -1656,7 +1638,7 @@ void crxFreeSubbandData(CrxImage *image, CrxPlaneComp *comp)
   }
 }
 
-void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plane = 0, int32_t *lineData = 0,
+int crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plane = 0, int32_t *lineData = 0,
                          int lineLength = 0)
 {
   if (lineData)
@@ -1664,6 +1646,8 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
     uint64_t rawOffset = 4UI64 * uint64_t(img->planeWidth) * uint64_t(imageRow) + 2UI64 * uint64_t(imageCol);
     if (img->encType == 1)
     {
+	  if (rawOffset + lineLength*2UI64 > img->outBuf_lim)
+		return -1;
       int32_t maxVal = 1 << (img->nBits - 1);
       int32_t minVal = -maxVal;
       --maxVal;
@@ -1672,8 +1656,9 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
     }
     else if (img->encType == 3)
     {
-      // copy to intermediate planeBuf
       rawOffset = plane * img->planeWidth * img->planeHeight + img->planeWidth * imageRow + imageCol;
+      if (rawOffset + lineLength > img->planeBuf_lim)
+        return -1;
       for (int i = 0; i < lineLength; i++)
         img->planeBuf[rawOffset + i] = lineData[i];
     }
@@ -1681,6 +1666,8 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
     {
       int32_t median = 1 << (img->nBits - 1);
       int32_t maxVal = (1 << img->nBits) - 1;
+      if (rawOffset + lineLength*2UI64 > img->outBuf_lim)
+        return -1;
       for (int i = 0; i < lineLength; i++)
         img->outBufs[plane][rawOffset + 2 * i] = _constrain(median + lineData[i], 0, maxVal);
     }
@@ -1689,6 +1676,8 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
       int32_t maxVal = (1 << img->nBits) - 1;
       int32_t median = 1 << (img->nBits - 1);
       rawOffset = img->planeWidth * imageRow + imageCol;
+      if (rawOffset + lineLength > img->outBuf_lim)
+        return -1;
       for (int i = 0; i < lineLength; i++)
         img->outBufs[0][rawOffset + i] = _constrain(median + lineData[i], 0, maxVal);
     }
@@ -1701,11 +1690,17 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
     int16_t *plane2 = plane1 + planeSize;
     int16_t *plane3 = plane2 + planeSize;
 
+	int64_t planemaxoffset = int64_t(imageRow * img->planeWidth) + 3 * planeSize + img->planeWidth;
+	if (planemaxoffset > img->planeBuf_lim)
+		return -1;
+
     int32_t median = (1 << (img->medianBits - 1)) << 10;
     int32_t maxVal = (1 << img->medianBits) - 1;
     uint64_t rawLineOffset = 4UI64 * uint64_t(img->planeWidth) * uint64_t(imageRow);
 
-    // for this stage - all except imageRow is ignored
+	if(rawLineOffset + img->planeWidth*2UI64 > img->outBuf_lim)
+      return -1;
+
     for (int i = 0; i < img->planeWidth; i++)
     {
       int32_t gr = median + (plane0[i] << 10) - 168 * plane1[i] - 585 * plane3[i];
@@ -1715,20 +1710,17 @@ void crxConvertPlaneLine(CrxImage *img, int imageRow, int imageCol = 0, int plan
       else
         gr = ((_abs(gr) + 512) >> 9) & ~1;
 
-      // Essentially R = round(median + P0 + 1.474*P3)
       val = (median + (plane0[i] << 10) + 1510 * plane3[i] + 512) >> 10;
       img->outBufs[0][rawLineOffset + 2 * i] = _constrain(val, 0, maxVal);
-      // Essentially G1 = round(median + P0 + P2 - 0.164*P1 - 0.571*P3)
       val = (plane2[i] + gr + 1) >> 1;
       img->outBufs[1][rawLineOffset + 2 * i] = _constrain(val, 0, maxVal);
-      // Essentially G2 = round(median + P0 - P2 - 0.164*P1 - 0.571*P3)
       val = (gr - plane2[i] + 1) >> 1;
       img->outBufs[2][rawLineOffset + 2 * i] = _constrain(val, 0, maxVal);
-      // Essentially B = round(median + P0 + 1.881*P1)
       val = (median + (plane0[i] << 10) + 1927 * plane1[i] + 512) >> 10;
       img->outBufs[3][rawLineOffset + 2 * i] = _constrain(val, 0, maxVal);
     }
   }
+  return 0;
 }
 
 int crxParamInit(CrxImage *img, CrxBandParam **param, uint64_t subbandMdatOffset, uint64_t subbandDataSize,
@@ -1781,10 +1773,9 @@ int crxSetupSubbandData(CrxImage *img, CrxPlaneComp *planeComp, const CrxTile *t
 
   CrxSubband *subbands = planeComp->subBands;
 
-  // calculate sizes
   for (int32_t subbandNum = 0; subbandNum < toSubbands; subbandNum++)
   {
-    subbands[subbandNum].bandSize = subbands[subbandNum].width * sizeof(int32_t); // 4bytes
+    subbands[subbandNum].bandSize = subbands[subbandNum].width * sizeof(int32_t);
     compDataSize += subbands[subbandNum].bandSize;
   }
 
@@ -1795,14 +1786,12 @@ int crxSetupSubbandData(CrxImage *img, CrxPlaneComp *planeComp, const CrxTile *t
     compDataSize = (sizeof(CrxWaveletTransform) * encLevels + waveletDataOffset + 7) & ~7;
     compCoeffDataOffset = compDataSize;
 
-    // calc wavelet line buffer sizes (always at one level up from current)
     for (int level = 0; level < img->levels; ++level)
       if (level < img->levels - 1)
         compDataSize += 8 * sizeof(int32_t) * planeComp->subBands[3 * (level + 1) + 2].width;
       else
         compDataSize += 8 * sizeof(int32_t) * tile->width;
   }
-    // buffer allocation
     planeComp->compBuf = (uint8_t *)
 #ifdef LIBRAW_CR3_MEMPOOL
                              img->memmgr.
@@ -1811,7 +1800,6 @@ int crxSetupSubbandData(CrxImage *img, CrxPlaneComp *planeComp, const CrxTile *t
   if (!planeComp->compBuf)
     return -1;
 
-  // subbands buffer and sizes initialisation
   uint64_t subbandMdatOffset = img->mdatOffset + mdatOffset;
   uint8_t *subbandBuf = planeComp->compBuf;
 
@@ -1822,7 +1810,6 @@ int crxSetupSubbandData(CrxImage *img, CrxPlaneComp *planeComp, const CrxTile *t
     subbands[subbandNum].mdatOffset = subbandMdatOffset + subbands[subbandNum].dataOffset;
   }
 
-  // wavelet data initialisation
   if (img->levels)
   {
     CrxWaveletTransform *waveletTransforms = (CrxWaveletTransform *)(planeComp->compBuf + waveletDataOffset);
@@ -1865,7 +1852,6 @@ int crxSetupSubbandData(CrxImage *img, CrxPlaneComp *planeComp, const CrxTile *t
     }
   }
 
-  // decoding params and bitstream initialisation
   for (int32_t subbandNum = 0; subbandNum < toSubbands; subbandNum++)
   {
     if (subbands[subbandNum].dataSize)
@@ -1901,7 +1887,6 @@ int LibRaw::crxDecodePlane(void *p, uint32_t planeNumber)
       CrxPlaneComp *planeComp = tile->comps + planeNumber;
       uint64_t tileMdatOffset = tile->dataOffset + tile->mdatQPDataSize + tile->mdatExtraSize + planeComp->dataOffset;
 
-      // decode single tile
       if (crxSetupSubbandData(img, planeComp, tile, tileMdatOffset))
         return -1;
 
@@ -1915,12 +1900,12 @@ int LibRaw::crxDecodePlane(void *p, uint32_t planeNumber)
               crxIdwt53FilterTransform(planeComp, img->levels - 1))
             return -1;
           int32_t *lineData = crxIdwt53FilterGetLine(planeComp, img->levels - 1);
-          crxConvertPlaneLine(img, imageRow + i, imageCol, planeNumber, lineData, tile->width);
+		  if (crxConvertPlaneLine(img, imageRow + i, imageCol, planeNumber, lineData, tile->width))
+			  return -1;
         }
       }
       else
       {
-        // we have the only subband in this case
         if (!planeComp->subBands->dataSize)
         {
           memset(planeComp->subBands->bandBuf, 0, planeComp->subBands->bandSize);
@@ -1932,7 +1917,8 @@ int LibRaw::crxDecodePlane(void *p, uint32_t planeNumber)
           if (crxDecodeLine(planeComp->subBands->bandParam, planeComp->subBands->bandBuf))
             return -1;
           int32_t *lineData = (int32_t *)planeComp->subBands->bandBuf;
-          crxConvertPlaneLine(img, imageRow + i, imageCol, planeNumber, lineData, tile->width);
+		  if (crxConvertPlaneLine(img, imageRow + i, imageCol, planeNumber, lineData, tile->width))
+			  return -1;
         }
       }
       imageCol += tile->width;
@@ -1990,7 +1976,7 @@ void crxDecodeGolombNormal(CrxBitstream *bitStrm, int32_t width, int32_t *lineBu
   lineBuf1[1] = lineBuf1[0] + 1;
 }
 
-int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*totalQP*/)
+int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t)
 {
   if (img->levels > 3 || img->levels < 1)
     return -1;
@@ -2008,10 +1994,13 @@ int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*tota
 #ifdef LIBRAW_CR3_MEMPOOL
                       img->memmgr.
 #endif
-                  malloc(totalHeight * qpWidth * sizeof(uint32_t) + img->levels * sizeof(CrxQStep));
+                malloc((size_t)((INT64(totalHeight) * INT64(qpWidth) + 1I64) * sizeof(uint32_t) + img->levels * sizeof(CrxQStep)));
 
   if (!tile->qStep)
     return -1;
+
+  INT64 maxidx = size_t(totalHeight)*size_t(qpWidth); 
+
   uint32_t *qStepTbl = (uint32_t *)(tile->qStep + img->levels);
   CrxQStep *qStep = tile->qStep;
   switch (img->levels)
@@ -2020,6 +2009,7 @@ int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*tota
     qStep->qStepTbl = qStepTbl;
     qStep->width = qpWidth;
     qStep->height = qpHeight8;
+	qStep->maxidx = maxidx;
     for (int qpRow = 0; qpRow < qpHeight8; ++qpRow)
     {
       int row0Idx = qpWidth * _min(4 * qpRow, qpHeight - 1);
@@ -2030,7 +2020,6 @@ int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*tota
       for (int qpCol = 0; qpCol < qpWidth; ++qpCol, ++qStepTbl)
       {
         int32_t quantVal = qpTable[row0Idx++] + qpTable[row1Idx++] + qpTable[row2Idx++] + qpTable[row3Idx++];
-        // not sure about this nonsense - why is it not just avg like with 2 levels?
         quantVal = ((quantVal < 0) * 3 + quantVal) >> 2;
         if (quantVal / 6 >= 6)
           *qStepTbl = q_step_tbl[quantVal % 6] << ((quantVal / 6 - 6 ) & 0x1f);
@@ -2038,12 +2027,12 @@ int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*tota
           *qStepTbl = q_step_tbl[MAX(0,quantVal % 6)] >> (6 - quantVal / 6);
       }
     }
-    // continue to the next level - we always decode all levels
     ++qStep;
   case 2:
     qStep->qStepTbl = qStepTbl;
     qStep->width = qpWidth;
     qStep->height = qpHeight4;
+    qStep->maxidx = maxidx;
     for (int qpRow = 0; qpRow < qpHeight4; ++qpRow)
     {
       int row0Idx = qpWidth * _min(2 * qpRow, qpHeight - 1);
@@ -2058,12 +2047,12 @@ int crxMakeQStep(CrxImage *img, CrxTile *tile, int32_t *qpTable, uint32_t /*tota
           *qStepTbl = q_step_tbl[MAX(0,quantVal % 6)] >> (6 - quantVal / 6);
       }
     }
-    // continue to the next level - we always decode all levels
     ++qStep;
   case 1:
     qStep->qStepTbl = qStepTbl;
     qStep->width = qpWidth;
     qStep->height = qpHeight;
+    qStep->maxidx = maxidx;
     for (int qpRow = 0; qpRow < qpHeight; ++qpRow)
       for (int qpCol = 0; qpCol < qpWidth; ++qpCol, ++qStepTbl, ++qpTable)
         if (*qpTable / 6 >= 6)
@@ -2100,18 +2089,13 @@ libraw_inline void crxSetupSubbandIdx(crx_data_header_t *hdr, CrxImage * /*img*/
 
 int crxProcessSubbands(crx_data_header_t *hdr, CrxImage *img, CrxTile *tile, CrxPlaneComp *comp)
 {
-  CrxSubband *band = comp->subBands + img->subbandCount - 1; // set to last band
+  CrxSubband *band = comp->subBands + img->subbandCount - 1;
   uint32_t bandHeight = tile->height;
   uint32_t bandWidth = tile->width;
   int32_t bandWidthExCoef = 0;
   int32_t bandHeightExCoef = 0;
   if (img->levels)
   {
-    // Build up subband sequences to crxDecode to a level in a header
-
-    // Coefficient structure is a bit unclear and convoluted:
-    //   3 levels max - 8 groups (for tile width rounded to 8 bytes)
-    //                  of 3 band per level 4 sets of coefficients for each
     int32_t *rowExCoef = exCoefNumTbl + 0x30 * (img->levels - 1) + 6 * (tile->width & 7);
     int32_t *colExCoef = exCoefNumTbl + 0x30 * (img->levels - 1) + 6 * (tile->height & 7);
     for (int level = 0; level < img->levels; ++level)
@@ -2181,7 +2165,7 @@ int crxProcessSubbands(crx_data_header_t *hdr, CrxImage *img, CrxTile *tile, Crx
   return 0;
 }
 
-int crxReadSubbandHeaders(crx_data_header_t * /*hdr*/, CrxImage *img, CrxTile * /*tile*/, CrxPlaneComp *comp,
+int crxReadSubbandHeaders(crx_data_header_t *, CrxImage *img, CrxTile *, CrxPlaneComp *comp,
                           uint8_t **subbandMdatPtr, int32_t *mdatSize)
 {
   if (!img->subbandCount)
@@ -2216,7 +2200,6 @@ int crxReadSubbandHeaders(crx_data_header_t * /*hdr*/, CrxImage *img, CrxTile * 
 
     if (hdrSign == 0xFF03)
     {
-      // old header
       uint32_t bitData = LibRaw::sgetn(4, *subbandMdatPtr + 8);
       band->dataSize = subbandSize - (bitData & 0x7FFFF);
       band->supportsPartial = bitData & 0x8000000;
@@ -2226,12 +2209,9 @@ int crxReadSubbandHeaders(crx_data_header_t * /*hdr*/, CrxImage *img, CrxTile * 
     }
     else
     {
-      // new header
       if (LibRaw::sgetn(2, *subbandMdatPtr + 8) & 0xFFF)
-        // partial and qParam are not supported
         return -1;
       if (LibRaw::sgetn(2, *subbandMdatPtr + 18))
-        // new header terninated by 2 zero bytes
         return -1;
       band->supportsPartial = false;
       band->qParam = 0;
@@ -2264,46 +2244,40 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
 #ifdef LIBRAW_CR3_MEMPOOL
                        img->memmgr.
 #endif
-                   calloc(1,sizeof(CrxTile) * nTiles + sizeof(CrxPlaneComp) * nTiles * img->nPlanes +
-                              sizeof(CrxSubband) * size_t(nTiles) * size_t(img->nPlanes) * size_t(img->subbandCount)
-                          );
+                   calloc(1, sizeof(CrxTile) * nTiles + sizeof(CrxPlaneComp) * nTiles * img->nPlanes +
+                              sizeof(CrxSubband) * size_t(nTiles) * size_t(img->nPlanes) * size_t(img->subbandCount));
     if (!img->tiles)
       return -1;
 
-    // memory areas in allocated chunk
     CrxTile *tile = img->tiles;
     CrxPlaneComp *comps = (CrxPlaneComp *)(tile + nTiles);
     CrxSubband *bands = (CrxSubband *)(comps + img->nPlanes * nTiles);
 
     for (int curTile = 0; curTile < nTiles; curTile++, tile++)
     {
-      tile->tileFlag = 0; // tile neighbouring flags
+      tile->tileFlag = 0;
       tile->tileNumber = curTile;
       tile->tileSize = 0;
       tile->comps = comps + curTile * img->nPlanes;
 
       if ((curTile + 1) % img->tileCols)
       {
-        // not the last tile in a tile row
         tile->width = hdr->tileWidth;
         if (img->tileCols > 1)
         {
           tile->tileFlag = E_HAS_TILES_ON_THE_RIGHT;
           if (curTile % img->tileCols)
-            // not the first tile in tile row
             tile->tileFlag |= E_HAS_TILES_ON_THE_LEFT;
         }
       }
       else
       {
-        // last tile in a tile row
         tile->width = img->planeWidth - hdr->tileWidth * (img->tileCols - 1);
         if (img->tileCols > 1)
           tile->tileFlag = E_HAS_TILES_ON_THE_LEFT;
       }
       if (curTile < nTiles - img->tileCols)
       {
-        // in first tile row
         tile->height = hdr->tileHeight;
         if (img->tileRows > 1)
         {
@@ -2314,7 +2288,6 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
       }
       else
       {
-        // non first tile row
         tile->height = img->planeHeight - hdr->tileHeight * (img->tileRows - 1);
         if (img->tileRows > 1)
           tile->tileFlag |= E_HAS_TILES_ON_THE_TOP;
@@ -2376,7 +2349,6 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
     tile->qStep = 0;
     if (hdrSize == 16)
     {
-      // extended header data - terminated by 0 bytes
       if (LibRaw::sgetn(2, dataPtr + 18) != 0)
         return -1;
       tile->hasQPData = true;
@@ -2463,7 +2435,6 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
       {
         std::vector<int32_t> qpTable(totalQP + 2 * (qpWidth + 2));
         int32_t *qpCurElem = qpTable.data();
-        // 2 lines padded with extra pixels at the start and at the end
         int32_t *qpLineBuf = qpTable.data() + totalQP;
         int32_t kParam = 0;
         for (unsigned qpRow = 0; qpRow < qpHeight; ++qpRow)
@@ -2480,7 +2451,6 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
             *qpCurElem++ = qpLine1[qpCol + 1] + 4;
         }
 
-        // now we read QP data - build tile QStep
         if (crxMakeQStep(img, tile, qpTable.data(), totalQP))
           return -1;
       }
@@ -2494,8 +2464,10 @@ int crxReadImageHeaders(crx_data_header_t *hdr, CrxImage *img, uint8_t *mdatPtr,
   return 0;
 }
 
-int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, int64_t mdatOffset, int64_t mdatSize,
-                      uint8_t *mdatHdrPtr, int32_t mdatHdrSize, unsigned max_raw_mb)
+int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, 
+					 uint64_t outbufsz,  int32_t raw_width,
+					 int64_t mdatOffset, int64_t mdatSize,
+                     uint8_t *mdatHdrPtr, int32_t mdatHdrSize, unsigned max_raw_mb)
 {
   int IncrBitTable[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0};
 
@@ -2514,7 +2486,7 @@ int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, in
 
   img->tiles = 0;
   img->levels = hdr->imageLevels;
-  img->subbandCount = 3 * img->levels + 1; // 3 bands per level + one last LL
+  img->subbandCount = 3 * img->levels + 1;
   img->nPlanes = hdr->nPlanes;
   img->nBits = hdr->nBits;
   img->encType = hdr->encType;
@@ -2522,15 +2494,10 @@ int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, in
   img->mdatOffset = mdatOffset + hdr->mdatHdrSize;
   img->mdatSize = mdatSize;
   img->planeBuf = 0;
+  img->planeBuf_lim = 0UI64;
   img->outBufs[0] = img->outBufs[1] = img->outBufs[2] = img->outBufs[3] = 0;
   img->medianBits = hdr->medianBits;
 
-  // The encoding type 3 needs all 4 planes to be decoded to generate row of
-  // RGGB values. It seems to be using some other colour space for raw encoding
-  // It is a massive buffer so ideallly it will need a different approach:
-  // decode planes line by line and convert single line then without
-  // intermediate plane buffer. At the moment though it's too many changes so
-  // left as is.
   if (img->encType == 3 && img->nPlanes == 4 && img->nBits > 8)
   {
 	  INT64 alloc_sz = INT64(img->planeHeight) * INT64(img->planeWidth) * INT64(img->nPlanes) * INT64((img->samplePrecision + 7) >> 3);
@@ -2540,12 +2507,15 @@ int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, in
 #ifdef LIBRAW_CR3_MEMPOOL
                           img->memmgr.
 #endif
-                      malloc(alloc_sz);
+                      malloc((size_t)alloc_sz);
     if (!img->planeBuf)
       return -1;
+	img->planeBuf_lim = alloc_sz/sizeof(int16_t);
   }
 
   int32_t rowSize = 2 * img->planeWidth;
+  if (rowSize > raw_width * 4)
+	  return -1;
 
   if (img->nPlanes == 1)
     img->outBufs[0] = outBuf;
@@ -2553,40 +2523,31 @@ int crxSetupImageData(crx_data_header_t *hdr, CrxImage *img, int16_t *outBuf, in
     switch (hdr->cfaLayout)
     {
     case 0:
-      // R G
-      // G B
       img->outBufs[0] = outBuf;
       img->outBufs[1] = outBuf + 1;
       img->outBufs[2] = outBuf + rowSize;
       img->outBufs[3] = img->outBufs[2] + 1;
       break;
     case 1:
-      // G R
-      // B G
       img->outBufs[1] = outBuf;
       img->outBufs[0] = outBuf + 1;
       img->outBufs[3] = outBuf + rowSize;
       img->outBufs[2] = img->outBufs[3] + 1;
       break;
     case 2:
-      // G B
-      // R G
       img->outBufs[2] = outBuf;
       img->outBufs[3] = outBuf + 1;
       img->outBufs[0] = outBuf + rowSize;
       img->outBufs[1] = img->outBufs[0] + 1;
       break;
     case 3:
-      // B G
-      // G R
       img->outBufs[3] = outBuf;
       img->outBufs[2] = outBuf + 1;
       img->outBufs[1] = outBuf + rowSize;
       img->outBufs[0] = img->outBufs[1] + 1;
       break;
     }
-
-  // read header
+  img->outBuf_lim = outbufsz;
   return crxReadImageHeaders(hdr, img, mdatHdrPtr, mdatHdrSize);
 }
 
@@ -2623,9 +2584,10 @@ int crxFreeImageData(CrxImage *img)
 void LibRaw::crxLoadDecodeLoop(void *img, int nPlanes)
 {
 #ifdef LIBRAW_USE_OPENMP
-  int results[4] ={0,0,0,0}; // nPlanes is always <= 4
+  int results[4] ={0,0,0,0};
+  int nLimit = _min(nPlanes, 4);
 #pragma omp parallel for
-  for (int32_t plane = 0; plane < nPlanes; ++plane)
+  for (int32_t plane = 0; plane < nLimit; ++plane)
    try {
     results[plane] = crxDecodePlane(img, plane);
    } catch (...) {
@@ -2636,7 +2598,7 @@ void LibRaw::crxLoadDecodeLoop(void *img, int nPlanes)
     if (results[plane])
       derror();
 #else
-  for (int32_t plane = 0; plane < nPlanes; ++plane)
+  for (int32_t plane = 0; plane < nPlanes && plane < 4; ++plane)
     if (crxDecodePlane(img, plane))
       derror();
 #endif
@@ -2668,7 +2630,6 @@ void LibRaw::crxLoadRaw()
 
   img.input = libraw_internal_data.internal_data.input;
 
-  // update sizes for the planes
   if (hdr.nPlanes == 4)
   {
     hdr.f_width >>= 1;
@@ -2682,7 +2643,6 @@ void LibRaw::crxLoadRaw()
   std::vector<uint8_t> hdrBuf(hdr.mdatHdrSize);
 
   int bytes = 0;
-  // read image header
 #ifdef LIBRAW_USE_OPENMP
 #pragma omp critical
 #endif
@@ -2700,8 +2660,9 @@ void LibRaw::crxLoadRaw()
   if (bytes != hdr.mdatHdrSize)
     throw LIBRAW_EXCEPTION_IO_EOF;
 
-  // parse and setup the image data
-  if (crxSetupImageData(&hdr, &img, (int16_t *)imgdata.rawdata.raw_image,
+  if (crxSetupImageData(&hdr, &img, (int16_t *)imgdata.rawdata.raw_image, 
+	  uint64_t(imgdata.sizes.raw_width)*(uint64_t(imgdata.sizes.raw_height)+4UI64),
+	  int32_t(imgdata.sizes.raw_width),
 	  libraw_internal_data.unpacker_data.data_offset, libraw_internal_data.unpacker_data.data_size,
 	  hdrBuf.data(), hdr.mdatHdrSize, imgdata.rawparams.max_raw_memory_mb))
     throw LIBRAW_EXCEPTION_IO_CORRUPT;
@@ -2721,7 +2682,9 @@ int LibRaw::crxParseImageHeader(uchar *cmp1TagData, int nTrack, INT64 size)
   if (!cmp1TagData)
     return -1;
 
-  crx_data_header_t *hdr = &libraw_internal_data.unpacker_data.crx_header[nTrack];
+  crx_data_header_t header;
+  memset(&header, 0, sizeof(header));
+  crx_data_header_t *hdr = &header;
 
   hdr->version = sgetn(2, cmp1TagData + 4);
   hdr->f_width = sgetn(4, cmp1TagData + 8);
@@ -2746,7 +2709,6 @@ int LibRaw::crxParseImageHeader(uchar *cmp1TagData, int nTrack, INT64 size)
   if (useMedianBits && size >= 84)
     hdr->medianBits = cmp1TagData[84];
 
-  // validation
   if ((hdr->version != 0x100 && hdr->version != 0x200) || !hdr->mdatHdrSize)
     return -1;
   if (hdr->encType == 1)
@@ -2776,6 +2738,8 @@ int LibRaw::crxParseImageHeader(uchar *cmp1TagData, int nTrack, INT64 size)
 
   if (hdr->imageLevels > 3 || hdr->hasTileCols > 1 || hdr->hasTileRows > 1)
     return -1;
+
+  memcpy(&libraw_internal_data.unpacker_data.crx_header[nTrack], &header, sizeof(header));
   return 0;
 }
 
