@@ -47,8 +47,8 @@ MTL=midl.exe
 # ADD BASE MTL /nologo /win32
 # ADD MTL /nologo /win32
 RSC=rc.exe
-# ADD BASE RSC /l 0x409 /d "NDEBUG" /c 1252
-# ADD RSC /l 0x409 /d "NDEBUG" /c 1252
+# ADD BASE RSC /l 0x409 /d "NDEBUG" /d "JP2DLL" /c 1252
+# ADD RSC /l 0x409 /d "NDEBUG" /d "JP2DLL" /c 1252
 BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo

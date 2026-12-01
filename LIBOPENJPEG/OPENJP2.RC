@@ -1,10 +1,23 @@
 #include <windows.h>
 #include <ntverp.h>
 
+#if JP2DLL
 #define VER_FILETYPE             VFT_DLL
+#else
+#define VER_FILETYPE             VFT_APP
+#endif
 #define VER_FILESUBTYPE          VFT2_UNKNOWN
+#if JP2DLL
 #define VER_FILEDESCRIPTION_STR  "JPEG 2000 codec"
+#else
+#define VER_FILEDESCRIPTION_STR  "JPEG 2000 compress"
+#endif
 
+#if JP2DLL
 #define VER_INTERNALNAME_STR     "openjp2.dll"
 #define VER_ORIGINALFILENAME_STR "openjp2.dll"
+#else
+#define VER_INTERNALNAME_STR     "j2kcomp.exe"
+#define VER_ORIGINALFILENAME_STR "j2kcomp.exe"
+#endif
 #include <common.ver>
