@@ -67,28 +67,11 @@
 #  define ftell  ftello
 #endif
 
-
-#if defined(WIN32) && !defined(Windows95) && !defined(__BORLANDC__) && \
-  !(defined(_MSC_VER) && _MSC_VER < 1400) && \
-  !(defined(__MINGW32__) && __MSVCRT_VERSION__ < 0x800)
-/*
-  Windows '95 and Borland C do not support _lseeki64
-  Visual Studio does not support _fseeki64 and _ftelli64 until the 2005 release.
-  Without these interfaces, files over 2GB in size are not supported for Windows.
-*/
-#  define OPJ_FSEEK(stream,offset,whence) _fseeki64(stream,/* __int64 */ offset,whence)
-#  define OPJ_FSTAT(fildes,stat_buff) _fstati64(fildes,/* struct _stati64 */ stat_buff)
-#  define OPJ_FTELL(stream) /* __int64 */ _ftelli64(stream)
-#  define OPJ_STAT_STRUCT_T struct _stati64
-#  define OPJ_STAT(path,stat_buff) _stati64(path,/* struct _stati64 */ stat_buff)
-#else
-#  define OPJ_FSEEK(stream,offset,whence) fseek(stream,offset,whence)
-#  define OPJ_FSTAT(fildes,stat_buff) fstat(fildes,stat_buff)
-#  define OPJ_FTELL(stream) ftell(stream)
-#  define OPJ_STAT_STRUCT_T struct stat
-#  define OPJ_STAT(path,stat_buff) stat(path,stat_buff)
-#endif
-
+#define OPJ_FSEEK(stream,offset,whence) fseek(stream,offset,whence)
+#define OPJ_FSTAT(fildes,stat_buff) fstat(fildes,stat_buff)
+#define OPJ_FTELL(stream) ftell(stream)
+#define OPJ_STAT_STRUCT_T struct stat
+#define OPJ_STAT(path,stat_buff) stat(path,stat_buff)
 
 /*
  ==========================================================
@@ -180,7 +163,6 @@ static INLINE long opj_lrintf(float f)
 
 /* MSVC x86 is really bad at doing int64 = int32 * int32 on its own. Use intrinsic. */
 #if defined(_MSC_VER) && (_MSC_VER >= 1400) && !defined(__INTEL_COMPILER) && defined(_M_IX86)
-#   include <intrin.h>
 #   pragma intrinsic(__emul)
 #endif
 
