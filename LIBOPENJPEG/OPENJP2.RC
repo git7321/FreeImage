@@ -9,15 +9,20 @@
 #define VER_FILESUBTYPE          VFT2_UNKNOWN
 #if JP2DLL
 #define VER_FILEDESCRIPTION_STR  "JPEG 2000 codec"
-#else
+#elif J2KCOMP
 #define VER_FILEDESCRIPTION_STR  "JPEG 2000 compress"
+#else
+#define VER_FILEDESCRIPTION_STR  "JPEG 2000 decompress"
 #endif
 
 #if JP2DLL
 #define VER_INTERNALNAME_STR     "openjp2.dll"
 #define VER_ORIGINALFILENAME_STR "openjp2.dll"
-#else
+#elif J2KCOMP
 #define VER_INTERNALNAME_STR     "j2kcomp.exe"
 #define VER_ORIGINALFILENAME_STR "j2kcomp.exe"
+#else
+#define VER_INTERNALNAME_STR     "j2kdcomp.exe"
+#define VER_ORIGINALFILENAME_STR "j2kdcomp.exe"
 #endif
 #include <common.ver>

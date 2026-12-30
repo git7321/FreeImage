@@ -39,8 +39,8 @@ RSC=rc.exe
 # PROP Target_Dir ""
 # ADD BASE CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
 # ADD CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
-# ADD BASE RSC /l 0x409 /d "NDEBUG"
-# ADD RSC /l 0x409 /d "NDEBUG"
+# ADD BASE RSC /l 0x409 /d "J2KCOMP" /d "NDEBUG"
+# ADD RSC /l 0x409 /d "J2KCOMP" /d "NDEBUG"
 BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
