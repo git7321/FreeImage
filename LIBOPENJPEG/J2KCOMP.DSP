@@ -37,7 +37,7 @@ RSC=rc.exe
 # PROP Intermediate_Dir "..\"
 # PROP Ignore_Export_Lib 0
 # PROP Target_Dir ""
-# ADD BASE CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /c
+# ADD BASE CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
 # ADD CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
 # ADD BASE RSC /l 0x409 /d "NDEBUG"
 # ADD RSC /l 0x409 /d "NDEBUG"
@@ -45,9 +45,8 @@ BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
 LINK32=link.exe
-# ADD BASE LINK32 kernel32.lib user32.lib gdi32.lib ..\libjpegt\libjpegt.lib ..\openjp2.lib ..\png\libpng.lib ..\libtiff4\libtiff.lib ..\zlib\zlib.lib uuid.lib /nologo /version:5.2 /subsystem:console /debug /machine:I386 /osversion:5.2 /opt:ref,icf,nowin98 /release
+# ADD BASE LINK32 kernel32.lib user32.lib gdi32.lib ..\libjpegt\libjpegt.lib ..\openjp2.lib ..\png\libpng.lib ..\libtiff4\libtiff.lib ..\zlib\zlib.lib uuid.lib /nologo /version:5.2 /subsystem:console /debug /machine:I386 /osversion:5.2 /opt:ref,icf,nowin98 /release /ltcg
 # ADD LINK32 kernel32.lib user32.lib gdi32.lib ..\libjpegt\libjpegt.lib ..\openjp2.lib ..\png\libpng.lib ..\libtiff4\libtiff.lib ..\zlib\zlib.lib uuid.lib /nologo /version:5.2 /subsystem:console /debug /machine:I386 /osversion:5.2 /opt:ref,icf,nowin98 /release /ltcg
-# SUBTRACT LINK32 /pdb:none
 # Begin Target
 
 # Name "j2kcomp - Win32 Release"
