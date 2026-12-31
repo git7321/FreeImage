@@ -184,7 +184,7 @@ post_process_2pass(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
   max_rows = out_rows_avail - *out_row_ctr;
   if (num_rows > max_rows)
     num_rows = max_rows;
-  max_rows = cinfo->output_height - post->starting_row;
+  max_rows = cinfo->output_height - (post->starting_row + post->next_row);
   if (num_rows > max_rows)
     num_rows = max_rows;
 

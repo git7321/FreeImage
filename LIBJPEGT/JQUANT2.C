@@ -826,7 +826,7 @@ _jinit_2pass_quantizer(j_decompress_ptr cinfo)
   cquantize->error_limiter = NULL;
 
   if (cinfo->out_color_components != 3 ||
-      cinfo->out_color_space == JCS_RGB565 || cinfo->master->lossless)
+      !IsExtRGB(cinfo->out_color_space) || cinfo->master->lossless)
     ERREXIT(cinfo, JERR_NOTIMPL);
 
   cquantize->histogram = (hist3d)(*cinfo->mem->alloc_small)
