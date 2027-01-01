@@ -37,8 +37,8 @@ RSC=rc.exe
 # PROP Intermediate_Dir "..\"
 # PROP Ignore_Export_Lib 0
 # PROP Target_Dir ""
-# ADD BASE CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
-# ADD CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /FD /Oxs /GF /GL /c
+# ADD BASE CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /D "ZLIB_WINAPI" /FD /Oxs /GF /GL /c
+# ADD CPP /nologo /MD /W3 /Gy /I "." /I ".\j2kcomp" /I "..\libjpegt" /I "..\libtiff4" /D "WIN32" /D "NDEBUG" /D "_CONSOLE" /D "_MBCS" /D "ZLIB_WINAPI" /FD /Oxs /GF /GL /c
 # ADD BASE RSC /l 0x409 /d "J2KCOMP" /d "NDEBUG"
 # ADD RSC /l 0x409 /d "J2KCOMP" /d "NDEBUG"
 BSC32=bscmake.exe

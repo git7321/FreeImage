@@ -276,10 +276,8 @@ static OPJ_BOOL parse_precision(const char* option,
             }
 
             if (parameters->precision == NULL) {
-                /* first one */
                 parameters->precision = (opj_precision *)malloc(sizeof(opj_precision));
                 if (parameters->precision == NULL) {
-                    fprintf(stderr, "Could not allocate memory for precision option\n");
                     l_result = OPJ_FALSE;
                     break;
                 }
@@ -288,7 +286,6 @@ static OPJ_BOOL parse_precision(const char* option,
                 opj_precision* l_new;
 
                 if (l_new_size == 0U) {
-                    fprintf(stderr, "Could not allocate memory for precision option\n");
                     l_result = OPJ_FALSE;
                     break;
                 }
@@ -296,7 +293,6 @@ static OPJ_BOOL parse_precision(const char* option,
                 l_new = (opj_precision *)realloc(parameters->precision,
                                                  l_new_size * sizeof(opj_precision));
                 if (l_new == NULL) {
-                    fprintf(stderr, "Could not allocate memory for precision option\n");
                     l_result = OPJ_FALSE;
                     break;
                 }
@@ -339,8 +335,6 @@ unsigned int get_num_images(char *imgdirpath)
     struct dirent* content;
     unsigned int num_images = 0;
 
-    /*Reading the input images from given input directory*/
-
     dir = opendir(imgdirpath);
     if (!dir) {
         fprintf(stderr, "Could not open Folder %s\n", imgdirpath);
@@ -369,8 +363,6 @@ int load_images(dircnt_t *dirptr, char *imgdirpath)
     DIR *dir;
     struct dirent* content;
     int i = 0;
-
-    /*Reading the input images from given input directory*/
 
     dir = opendir(imgdirpath);
     if (!dir) {
@@ -462,7 +454,6 @@ char get_next_file(unsigned int imageno, dircnt_t *dirptr, img_fol_t *img_fol,
         return 1;
     }
 
-    /*Set output file*/
     strcpy(temp_ofname, strtok(image_filename, "."));
     while ((temp_p = strtok(NULL, ".")) != NULL) {
         strcat(temp_ofname, temp1);
@@ -489,7 +480,6 @@ char get_next_file(unsigned int imageno, dircnt_t *dirptr, img_fol_t *img_fol,
 /* -------------------------------------------------------------------------- */
 #define JP2_RFC3745_MAGIC "\x00\x00\x00\x0c\x6a\x50\x20\x20\x0d\x0a\x87\x0a"
 #define JP2_MAGIC "\x0d\x0a\x87\x0a"
-/* position 45: "\xff\x52" */
 #define J2K_CODESTREAM_MAGIC "\xff\x4f\xff\x51"
 
 static int infile_format(const char *fname)
@@ -512,8 +502,6 @@ static int infile_format(const char *fname)
     if (l_nb_read != 12) {
         return -1;
     }
-
-
 
     ext_format = get_file_format(fname);
 
@@ -694,14 +682,12 @@ int parse_cmdline_decoder(int argc, char **argv,
 
         /* ----------------------------------------------------- */
 
-
         case 'r': {     /* reduce option */
             sscanf(opj_optarg, "%u", &(parameters->core.cp_reduce));
         }
         break;
 
         /* ----------------------------------------------------- */
-
 
         case 'l': {     /* layering option */
             sscanf(opj_optarg, "%u", &(parameters->core.cp_layer));
@@ -861,7 +847,6 @@ int parse_cmdline_decoder(int argc, char **argv,
         }
         break;
 #endif /* USE_JPWL */
-        /* <<UniPG */
 
         /* ----------------------------------------------------- */
         case 'T': { /* Number of threads */
@@ -948,12 +933,8 @@ int parse_DA_values(char* inArg, unsigned int *DA_x0, unsigned int *DA_y0,
 static OPJ_FLOAT64 opj_clock(void)
 {
 #ifdef _WIN32
-    /* _WIN32: use QueryPerformance (very accurate) */
     LARGE_INTEGER freq, t ;
-    /* freq is the clock speed of the CPU */
     QueryPerformanceFrequency(&freq) ;
-    /* cout << "freq = " << ((double) freq.QuadPart) << endl; */
-    /* t is the high resolution performance counter (see MSDN) */
     QueryPerformanceCounter(& t) ;
     return freq.QuadPart ? ((OPJ_FLOAT64)t.QuadPart / (OPJ_FLOAT64)freq.QuadPart) :
            0;
@@ -962,16 +943,10 @@ static OPJ_FLOAT64 opj_clock(void)
     clock_gettime(CLOCK_REALTIME, &ts);
     return ((OPJ_FLOAT64)ts.tv_sec + (OPJ_FLOAT64)ts.tv_nsec * 1e-9);
 #else
-    /* Unix : use resource usage */
-    /* FIXME: this counts the total CPU time, instead of the user perceived time */
     struct rusage t;
     OPJ_FLOAT64 procTime;
-    /* (1) Get the rusage data structure at this moment (man getrusage) */
     getrusage(0, &t);
-    /* (2) What is the elapsed time ? - CPU time = User time + System time */
-    /* (2a) Get the seconds */
     procTime = (OPJ_FLOAT64)(t.ru_utime.tv_sec + t.ru_stime.tv_sec);
-    /* (2b) More precisely! Get the microseconds part ! */
     return (procTime + (OPJ_FLOAT64)(t.ru_utime.tv_usec + t.ru_stime.tv_usec) *
             1e-6) ;
 #endif
@@ -1017,11 +992,9 @@ static void set_default_parameters(opj_decompress_parameters* parameters)
     if (parameters) {
         memset(parameters, 0, sizeof(opj_decompress_parameters));
 
-        /* default decoding parameters (command line specific) */
         parameters->decod_format = -1;
         parameters->cod_format = -1;
 
-        /* default decoding parameters (core) */
         opj_set_default_decoder_parameters(&(parameters->core));
     }
 }
@@ -1050,8 +1023,6 @@ static opj_image_t* convert_gray_to_rgb(opj_image_t* original)
     l_new_components = (opj_image_cmptparm_t*)malloc((original->numcomps + 2U) *
                        sizeof(opj_image_cmptparm_t));
     if (l_new_components == NULL) {
-        fprintf(stderr,
-                "ERROR -> opj_decompress: failed to allocate memory for RGB image!\n");
         opj_image_destroy(original);
         return NULL;
     }
@@ -1088,8 +1059,6 @@ static opj_image_t* convert_gray_to_rgb(opj_image_t* original)
                                    OPJ_CLRSPC_SRGB);
     free(l_new_components);
     if (l_new_image == NULL) {
-        fprintf(stderr,
-                "ERROR -> opj_decompress: failed to allocate memory for RGB image!\n");
         opj_image_destroy(original);
         return NULL;
     }
@@ -1136,8 +1105,6 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
 
     for (compno = 0U; compno < original->numcomps; ++compno) {
         if (original->comps[compno].factor > 0U) {
-            fprintf(stderr,
-                    "ERROR -> opj_decompress: -upsample not supported with reduction\n");
             opj_image_destroy(original);
             return NULL;
         }
@@ -1153,8 +1120,6 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
     l_new_components = (opj_image_cmptparm_t*)malloc(original->numcomps * sizeof(
                            opj_image_cmptparm_t));
     if (l_new_components == NULL) {
-        fprintf(stderr,
-                "ERROR -> opj_decompress: failed to allocate memory for upsampled components!\n");
         opj_image_destroy(original);
         return NULL;
     }
@@ -1170,9 +1135,9 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
         l_new_cmp->dx   = 1;
         l_new_cmp->dy   = 1;
         l_new_cmp->w    =
-            l_org_cmp->w; /* should be original->x1 - original->x0 for dx==1 */
+            l_org_cmp->w;
         l_new_cmp->h    =
-            l_org_cmp->h; /* should be original->y1 - original->y0 for dy==0 */
+            l_org_cmp->h;
 
         if (l_org_cmp->dx > 1U) {
             l_new_cmp->w = original->x1 - original->x0;
@@ -1187,8 +1152,6 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
                                    original->color_space);
     free(l_new_components);
     if (l_new_image == NULL) {
-        fprintf(stderr,
-                "ERROR -> opj_decompress: failed to allocate memory for upsampled components!\n");
         opj_image_destroy(original);
         return NULL;
     }
@@ -1212,12 +1175,9 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
             OPJ_UINT32 y;
             OPJ_UINT32 xoff, yoff;
 
-            /* need to take into account dx & dy */
             xoff = l_org_cmp->dx * l_org_cmp->x0 -  original->x0;
             yoff = l_org_cmp->dy * l_org_cmp->y0 -  original->y0;
             if ((xoff >= l_org_cmp->dx) || (yoff >= l_org_cmp->dy)) {
-                fprintf(stderr,
-                        "ERROR -> opj_decompress: Invalid image/component parameters found when upsampling\n");
                 opj_image_destroy(original);
                 opj_image_destroy(l_new_image);
                 return NULL;
@@ -1229,7 +1189,7 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
             }
 
             if (l_new_cmp->h > (l_org_cmp->dy -
-                                1U)) { /* check subtraction overflow for really small images */
+                                1U)) {
                 for (; y < l_new_cmp->h - (l_org_cmp->dy - 1U); y += l_org_cmp->dy) {
                     OPJ_UINT32 x, dy;
                     OPJ_UINT32 xorg;
@@ -1239,7 +1199,7 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
                         l_dst[x] = 0;
                     }
                     if (l_new_cmp->w > (l_org_cmp->dx -
-                                        1U)) { /* check subtraction overflow for really small images */
+                                        1U)) {
                         for (; x < l_new_cmp->w - (l_org_cmp->dx - 1U); x += l_org_cmp->dx, ++xorg) {
                             OPJ_UINT32 dx;
                             for (dx = 0U; dx < l_org_cmp->dx; ++dx) {
@@ -1268,7 +1228,7 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
                     l_dst[x] = 0;
                 }
                 if (l_new_cmp->w > (l_org_cmp->dx -
-                                    1U)) { /* check subtraction overflow for really small images */
+                                    1U)) {
                     for (; x < l_new_cmp->w - (l_org_cmp->dx - 1U); x += l_org_cmp->dx, ++xorg) {
                         OPJ_UINT32 dx;
                         for (dx = 0U; dx < l_org_cmp->dx; ++dx) {
@@ -1302,7 +1262,7 @@ static opj_image_t* upsample_image_components(opj_image_t* original)
 /* -------------------------------------------------------------------------- */
 int main(int argc, char **argv)
 {
-    opj_decompress_parameters parameters;           /* decompression parameters */
+    opj_decompress_parameters parameters;
 
     unsigned int num_images, imageno;
     img_fol_t img_fol;
@@ -1328,7 +1288,6 @@ int main(int argc, char **argv)
     if (getenv("USE_OPJ_SET_DECODED_RESOLUTION_FACTOR") != NULL) {
         parameters.core.cp_reduce = 0;
     }
-
 
     /* Initialize reading of directory */
     if (img_fol.set_imgdir == 1) {
@@ -1374,8 +1333,8 @@ int main(int argc, char **argv)
     /*Decoding image one by one*/
     for (imageno = 0; imageno < num_images ; imageno++)  {
         opj_image_t* image = NULL;
-        opj_stream_t *l_stream = NULL;              /* Stream */
-        opj_codec_t* l_codec = NULL;                /* Handle to a decompressor */
+        opj_stream_t *l_stream = NULL;
+        opj_codec_t* l_codec = NULL;
         opj_codestream_index_t* cstr_index = NULL;
 
         if (!parameters.quiet) {
@@ -1390,9 +1349,6 @@ int main(int argc, char **argv)
             }
         }
 
-        /* read the input file and put it in memory */
-        /* ---------------------------------------- */
-
         l_stream = opj_stream_create_default_file_stream(parameters.infile, 1);
         if (!l_stream) {
             fprintf(stderr, "ERROR -> failed to create the stream from the file %s\n",
@@ -1400,9 +1356,6 @@ int main(int argc, char **argv)
             failed = 1;
             goto fin;
         }
-
-        /* decode the JPEG2000 stream */
-        /* ---------------------- */
 
         switch (parameters.decod_format) {
         case J2K_CFMT: { /* JPEG-2000 codestream */
@@ -1439,12 +1392,10 @@ int main(int argc, char **argv)
             opj_set_error_handler(l_codec, error_callback, 00);
         }
 
-
         t = opj_clock();
 
         /* Setup the decoder decoding parameters using user parameters */
         if (!opj_setup_decoder(l_codec, &(parameters.core))) {
-            fprintf(stderr, "ERROR -> opj_decompress: failed to setup the decoder\n");
             opj_stream_destroy(l_stream);
             opj_destroy_codec(l_codec);
             failed = 1;
@@ -1454,7 +1405,6 @@ int main(int argc, char **argv)
         /* Disable strict mode if we want to decode partial codestreams. */
         if (parameters.allow_partial &&
                 !opj_decoder_set_strict_mode(l_codec, OPJ_FALSE)) {
-            fprintf(stderr, "ERROR -> opj_decompress: failed to disable strict mode\n");
             opj_stream_destroy(l_stream);
             opj_destroy_codec(l_codec);
             failed = 1;
@@ -1463,7 +1413,6 @@ int main(int argc, char **argv)
 
         if (parameters.num_threads >= 1 &&
                 !opj_codec_set_threads(l_codec, parameters.num_threads)) {
-            fprintf(stderr, "ERROR -> opj_decompress: failed to set number of threads\n");
             opj_stream_destroy(l_stream);
             opj_destroy_codec(l_codec);
             failed = 1;
@@ -1472,7 +1421,6 @@ int main(int argc, char **argv)
 
         /* Read the main header of the codestream and if necessary the JP2 boxes*/
         if (! opj_read_header(l_stream, l_codec, &image)) {
-            fprintf(stderr, "ERROR -> opj_decompress: failed to read the header\n");
             opj_stream_destroy(l_stream);
             opj_destroy_codec(l_codec);
             opj_image_destroy(image);
@@ -1485,8 +1433,6 @@ int main(int argc, char **argv)
                                              parameters.numcomps,
                                              parameters.comps_indices,
                                              OPJ_FALSE)) {
-                fprintf(stderr,
-                        "ERROR -> opj_decompress: failed to set the component indices!\n");
                 opj_destroy_codec(l_codec);
                 opj_stream_destroy(l_stream);
                 opj_image_destroy(image);
@@ -1496,12 +1442,7 @@ int main(int argc, char **argv)
         }
 
         if (getenv("USE_OPJ_SET_DECODED_RESOLUTION_FACTOR") != NULL) {
-            /* For debugging/testing purposes, and also an illustration on how to */
-            /* use the alternative API opj_set_decoded_resolution_factor() instead */
-            /* of setting parameters.cp_reduce */
             if (! opj_set_decoded_resolution_factor(l_codec, cp_reduce)) {
-                fprintf(stderr,
-                        "ERROR -> opj_decompress: failed to set the resolution factor tile!\n");
                 opj_destroy_codec(l_codec);
                 opj_stream_destroy(l_stream);
                 opj_image_destroy(image);
@@ -1516,15 +1457,11 @@ int main(int argc, char **argv)
                     parameters.DA_y0 == 0 &&
                     parameters.DA_x1 == 0 &&
                     parameters.DA_y1 == 0) {
-                /* For debugging/testing purposes, */
-                /* do nothing if SKIP_OPJ_SET_DECODE_AREA env variable */
-                /* is defined and no decoded area has been set */
             }
             /* Optional if you want decode the entire image */
             else if (!opj_set_decode_area(l_codec, image, (OPJ_INT32)parameters.DA_x0,
                                           (OPJ_INT32)parameters.DA_y0, (OPJ_INT32)parameters.DA_x1,
                                           (OPJ_INT32)parameters.DA_y1)) {
-                fprintf(stderr, "ERROR -> opj_decompress: failed to set the decoded area\n");
                 opj_stream_destroy(l_stream);
                 opj_destroy_codec(l_codec);
                 opj_image_destroy(image);
@@ -1535,7 +1472,6 @@ int main(int argc, char **argv)
             /* Get the decoded image */
             if (!(opj_decode(l_codec, l_stream, image) &&
                     opj_end_decompress(l_codec,   l_stream))) {
-                fprintf(stderr, "ERROR -> opj_decompress: failed to decode image!\n");
                 opj_destroy_codec(l_codec);
                 opj_stream_destroy(l_stream);
                 opj_image_destroy(image);
@@ -1553,7 +1489,6 @@ int main(int argc, char **argv)
             }
 
             if (!opj_get_decoded_tile(l_codec, l_stream, image, parameters.tile_index)) {
-                fprintf(stderr, "ERROR -> opj_decompress: failed to decode tile!\n");
                 opj_destroy_codec(l_codec);
                 opj_stream_destroy(l_stream);
                 opj_image_destroy(image);
@@ -1601,8 +1536,6 @@ int main(int argc, char **argv)
             image->icc_profile_len = 0;
         }
 
-        /* Force output precision */
-        /* ---------------------- */
         if (parameters.precision != NULL) {
             OPJ_UINT32 compno;
             for (compno = 0; compno < image->numcomps; ++compno) {
@@ -1637,8 +1570,6 @@ int main(int argc, char **argv)
         if (parameters.upsample) {
             image = upsample_image_components(image);
             if (image == NULL) {
-                fprintf(stderr,
-                        "ERROR -> opj_decompress: failed to upsample image components!\n");
                 opj_destroy_codec(l_codec);
                 failed = 1;
                 goto fin;
@@ -1662,7 +1593,6 @@ int main(int argc, char **argv)
                 break;
             }
             if (image == NULL) {
-                fprintf(stderr, "ERROR -> opj_decompress: failed to convert to RGB image!\n");
                 opj_destroy_codec(l_codec);
                 failed = 1;
                 goto fin;
@@ -1756,7 +1686,6 @@ int main(int argc, char **argv)
             opj_destroy_codec(l_codec);
         }
 
-
         /* free image data structure */
         opj_image_destroy(image);
 
@@ -1764,7 +1693,7 @@ int main(int argc, char **argv)
         opj_destroy_cstr_index(&cstr_index);
 
         if (failed) {
-            (void)remove(parameters.outfile);    /* ignore return value */
+            (void)remove(parameters.outfile);
         }
     }
 fin:
@@ -1787,4 +1716,3 @@ fin:
     }
     return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }
-/*end main()*/
