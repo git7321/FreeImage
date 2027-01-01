@@ -321,10 +321,6 @@ TimeCode::setBgf2 (bool value)
 int
 TimeCode::binaryGroup (int group) const
 {
-    if (group < 1 || group > 8)
-	throw IEX_NAMESPACE::ArgExc ("Cannot extract binary group from time code "
-		           "user data.  Group number is out of range.");
-
     int minBit = 4 * (group - 1);
     int maxBit = minBit + 3;
     return int (bitField (_user, minBit, maxBit));
@@ -334,10 +330,6 @@ TimeCode::binaryGroup (int group) const
 void
 TimeCode::setBinaryGroup (int group, int value)
 {
-    if (group < 1 || group > 8)
-	throw IEX_NAMESPACE::ArgExc ("Cannot extract binary group from time code "
-		           "user data.  Group number is out of range.");
-
     int minBit = 4 * (group - 1);
     int maxBit = minBit + 3;
     setBitField (_user, minBit, maxBit, (unsigned int) value);

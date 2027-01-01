@@ -287,11 +287,11 @@ static ParseStatus ParseAnimationFrame(
       NewFrame(mem, ANMF_CHUNK_SIZE, frame_chunk_size, &frame);
   if (status != PARSE_OK) return status;
 
-  frame->x_offset_       = 2 * ReadLE24s(mem);
-  frame->y_offset_       = 2 * ReadLE24s(mem);
-  frame->width_          = 1 + ReadLE24s(mem);
-  frame->height_         = 1 + ReadLE24s(mem);
-  frame->duration_       = ReadLE24s(mem);
+  frame->x_offset_     = 2 * ReadLE24s(mem);
+  frame->y_offset_     = 2 * ReadLE24s(mem);
+  frame->width_        = 1 + ReadLE24s(mem);
+  frame->height_       = 1 + ReadLE24s(mem);
+  frame->duration_     = ReadLE24s(mem);
   bits = ReadByte(mem);
   frame->dispose_method_ =
       (bits & 1) ? WEBP_MUX_DISPOSE_BACKGROUND : WEBP_MUX_DISPOSE_NONE;

@@ -1668,11 +1668,6 @@ TiledOutputFile::levelHeight (int ly) const
 int
 TiledOutputFile::numXTiles (int lx) const
 {
-    if (lx < 0 || lx >= _data->numXLevels)
-	THROW (IEX_NAMESPACE::LogicExc, "Error calling numXTiles() on image "
-			      "file \"" << _streamData->os->fileName() << "\" "
-			      "(Argument is not in valid range).");
-
     return _data->numXTiles[lx];
 }
 
@@ -1680,11 +1675,6 @@ TiledOutputFile::numXTiles (int lx) const
 int
 TiledOutputFile::numYTiles (int ly) const
 {
-   if (ly < 0 || ly >= _data->numYLevels)
-	THROW (IEX_NAMESPACE::LogicExc, "Error calling numXTiles() on image "
-			      "file \"" << _streamData->os->fileName() << "\" "
-			      "(Argument is not in valid range).");
-
     return _data->numYTiles[ly];
 }
 

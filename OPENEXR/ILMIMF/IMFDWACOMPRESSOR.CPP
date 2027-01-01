@@ -518,16 +518,8 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                     }
 
                 _packedDcCount++;
-                
-                //
-                // UnRLE the AC. This will modify currAcComp
-                //
 
                 lastNonZero = unRleAc (currAcComp, halfZigBlock[comp]._buffer);
-
-                //
-                // Convert from XDR to NATIVE
-                //
 
                 if (!_isNativeXdr)
                 {
@@ -544,10 +536,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
 
                 if (lastNonZero == 0)
                 {
-                    //
-                    // DC only case - AC components are all 0   
-                    //
-
                     half h;
 
                     h.setBits (halfZigBlock[comp]._buffer[0]);
@@ -557,47 +545,10 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                 }
                 else
                 {
-                    //
-                    // We have some AC components that are non-zero. 
-                    // Can't use the 'constant block' optimization
-                    //
-
                     blockIsConstant = false;
-
-                    //
-                    // Un-Zig zag 
-                    //
 
                     (*fromHalfZigZag)
                         (halfZigBlock[comp]._buffer, _dctData[comp]._buffer);
-
-                    //
-                    // Zig-Zag indices in normal layout are as follows:
-                    //
-                    // 0   1   3   6   10  15  21  28
-                    // 2   4   7   11  16  22  29  36
-                    // 5   8   12  17  23  30  37  43
-                    // 9   13  18  24  31  38  44  49
-                    // 14  19  25  32  39  45  50  54
-                    // 20  26  33  40  46  51  55  58
-                    // 27  34  41  47  52  56  59  61
-                    // 35  42  48  53  57  60  62  63
-                    //
-                    // If lastNonZero is less than the first item on
-                    // each row, we know that the whole row is zero and 
-                    // can be skipped in the row-oriented part of the
-                    // iDCT. 
-                    //
-                    // The unrolled logic here is:
-                    //
-                    //    if lastNonZero < rowStartIdx[i],
-                    //    zeroedRows = rowsEmpty[i]
-                    //
-                    // where:
-                    //
-                    //    const int rowStartIdx[] = {2, 5, 9, 14, 20, 27, 35};
-                    //    const int rowsEmpty[]   = {7, 6, 5,  4,  3,  2,  1};
-                    //
 
                     if (lastNonZero < 2)
                         dctInverse8x8_7(_dctData[comp]._buffer);
@@ -618,10 +569,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                 }
             }
 
-            //
-            // Perform the CSC
-            //
-
             if (numComp == 3)
             {
                 if (!blockIsConstant)
@@ -629,7 +576,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                     csc709Inverse64 (_dctData[0]._buffer, 
                                      _dctData[1]._buffer, 
                                      _dctData[2]._buffer);
-
                 }
                 else
                 {
@@ -638,12 +584,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                                    _dctData[2]._buffer[0]);
                 }
             }
-
-            //
-            // Float -> Half conversion. 
-            //
-            // If the block has a constant value, just convert the first pixel.
-            //
 
             for (unsigned int comp = 0; comp < numComp; ++comp)
             {
@@ -686,7 +626,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
                 {
                     __m128i *dst = (__m128i *)_rowPtrs[comp][y];
                     __m128i *src = (__m128i *)&rowBlock[comp][(y & 0x7) * 8];
-
 
                     for (int blockx = 0; blockx < numFullBlocksX; ++blockx)
                     {
@@ -775,7 +714,6 @@ DwaCompressor::LossyDctDecoderBase::execute ()
 
     for (unsigned int chan = 0; chan < numComp; ++chan)
     {
-
         if (_type[chan] != FLOAT)
             continue;
 
@@ -815,7 +753,6 @@ DwaCompressor::LossyDctDecoderBase::unRleAc
         if (*currAcComp == 0xff00)
         {
             dctComp = 64;
-
         }
         else if ((*currAcComp) >> 8 == 0xff)
         {
@@ -943,7 +880,6 @@ DwaCompressor::LossyDctEncoderBase::execute ()
            
             for (int x = 0; x < _width; ++x)
             {
-
                 Xdr::read<CharPtrIO> (srcXdr, src);
                 Xdr::write<CharPtrIO> (dstXdr, ((half)src).bits());
             }
@@ -1152,73 +1088,33 @@ DwaCompressor::LossyDctEncoderBase::rleAc
             continue;
         }
 
-        //
-        // We're sitting on a 0, so see how big the run is.
-        //
-
         while ((dctComp+runLen < 64) && 
                (block[dctComp+runLen].bits() == rleSymbol))
         {
             runLen++;
         }
 
-        //
-        // If the run len is too small, just output verbatim
-        // otherwise output our run token
-        //
-        // Originally, we wouldn't have a separate symbol for
-        // "end of block". But in some experimentation, it looks
-        // like using 0xff00 for "end of block" can save a bit
-        // of space. 
-        //
-
         if (runLen == 1)
         {
             runLen           = 1;
             *acPtr++ = block[dctComp].bits();
             _numAcComp++;
-
-            //
-            // Using 0xff00 for "end of block"
-            //
         }
         else if (runLen + dctComp == 64)
         {
-            //
-            // Signal EOB
-            //
 
             *acPtr++ = 0xff00;
             _numAcComp++;
         }
         else
         {
-            // 
-            // Signal normal run
-            //
-
             *acPtr++   = 0xff00 | runLen;
             _numAcComp++;
         }
 
-        //
-        // Advance by runLen
-        //
-
         dctComp += runLen;
     }
 }
-
-
-// ==============================================================
-//
-//                     DwaCompressor
-//
-// --------------------------------------------------------------
-
-// 
-// DwaCompressor()
-//
 
 DwaCompressor::DwaCompressor
     (const Header &hdr,
@@ -1253,14 +1149,9 @@ DwaCompressor::DwaCompressor
         _planarUncBufferSize[i] = 0;
     }
     
-    //
-    // Check the header for a quality attribute
-    //
-
     if (hasDwaCompressionLevel (hdr))
         _dwaCompressionLevel = dwaCompressionLevel (hdr);
 }
-
 
 DwaCompressor::~DwaCompressor()
 {
@@ -1274,13 +1165,11 @@ DwaCompressor::~DwaCompressor()
         delete[] _planarUncBuffer[i];
 }
 
-
 int
 DwaCompressor::numScanLines() const
 {
     return _numScanLines;
 }
-
 
 Imf::Compressor::Format 
 DwaCompressor::format() const
@@ -1290,7 +1179,6 @@ DwaCompressor::format() const
     else
         return XDR;
 }
-
 
 int
 DwaCompressor::compress
@@ -1307,7 +1195,6 @@ DwaCompressor::compress
          outPtr);
 }
 
-
 int
 DwaCompressor::compressTile
     (const char *inPtr,
@@ -1317,7 +1204,6 @@ DwaCompressor::compressTile
 {
     return compress (inPtr, inSize, range, outPtr);
 }
-
 
 int 
 DwaCompressor::compress
@@ -1329,8 +1215,7 @@ DwaCompressor::compress
     const char *inDataPtr   = inPtr;
     char       *packedAcEnd = 0;
     char       *packedDcEnd = 0; 
-    int         fileVersion = 2;   // Starting with 2, we write the channel
-                                   // classification rules into the file
+    int         fileVersion = 2;
 
     if (fileVersion < 2) 
         initializeLegacyChannelRules();
@@ -1351,10 +1236,6 @@ DwaCompressor::compress
             channelRuleSize += channelRules[i].size();
     }
 
-    //
-    // Remember to allocate _outBuffer, if we haven't done so already.
-    //
-
     outBufferSize += channelRuleSize;
     if (outBufferSize > _outBufferSize) 
     {
@@ -1366,12 +1247,6 @@ DwaCompressor::compress
 
     char *outDataPtr = &_outBuffer[NUM_SIZES_SINGLE * sizeof(Imf::Int64) +
                                    channelRuleSize];
-
-    //
-    // We might not be dealing with any color data, in which
-    // case the AC buffer size will be 0, and deferencing
-    // a vector will not be a good thing to do.
-    //
 
     if (_packedAcBuffer)
         packedAcEnd = _packedAcBuffer;
@@ -1400,16 +1275,8 @@ DwaCompressor::compress
     int minY   = range.min.y;
     int maxY   = std::min(range.max.y, _max[1]);
 
-    //
-    // Zero all the numbers in the chunk header
-    //
-
     memset (_outBuffer, 0, NUM_SIZES_SINGLE * sizeof (Int64));
 
-    //
-    // Setup the AC compression strategy and the version in the data block,
-    // then write the relevant channel classification rules if needed
-    //
     *version       = fileVersion;  
     *acCompression = _acCompression;
 
@@ -1424,11 +1291,6 @@ DwaCompressor::compress
             channelRules[i].write(writePtr);
     }
 
-    //
-    // Determine the start of each row in the input buffer
-    // Channels are interleaved by scanline
-    //
-
     std::vector<bool> encodedChannels (_channelData.size());
     std::vector< std::vector<const char *> > rowPtrs (_channelData.size());
 
@@ -1441,7 +1303,6 @@ DwaCompressor::compress
     {
         for (unsigned int chan = 0; chan < _channelData.size(); ++chan)
         {
-
             ChannelData *cd = &_channelData[chan];
 
             if (Imath::modp(y, cd->ySampling) != 0)
@@ -1454,13 +1315,8 @@ DwaCompressor::compress
 
     inDataPtr = inPtr;
 
-    // 
-    // Make a pass over all our CSC sets and try to encode them first
-    // 
-
     for (unsigned int csc = 0; csc < _cscSets.size(); ++csc)
     {
-
         LossyDctEncoderCsc encoder
             (_dwaCompressionLevel / 100000.f,
              rowPtrs[_cscSets[csc].idx[0]],
@@ -1499,11 +1355,6 @@ DwaCompressor::compress
         {
           case LOSSY_DCT:
 
-            //
-            // For LOSSY_DCT, treat this just like the CSC'd case,
-            // but only operate on one channel
-            //
-
             {
                 const unsigned short *nonlinearLut = 0;
 
@@ -1536,11 +1387,6 @@ DwaCompressor::compress
 
           case RLE:
 
-            //
-            // For RLE, bash the bytes up so that the first bytes of each
-            // pixel are contingous, as are the second bytes, and so on.
-            //
-
             for (unsigned int y = 0; y < rowPtrs[chan].size(); ++y)
             {
                 const char *row = rowPtrs[chan][y];
@@ -1562,10 +1408,6 @@ DwaCompressor::compress
             break;
 
           case UNKNOWN:
-           
-            //
-            // Otherwise, just copy data over verbatim
-            //
 
             {
                 int scanlineSize = cd->width * Imf::pixelTypeSize(cd->type);
@@ -1592,11 +1434,6 @@ DwaCompressor::compress
         encodedChannels[chan] = true;
     }
 
-    //
-    // Pack the Unknown data into the output buffer first. Instead of
-    // just copying it uncompressed, try zlib compression at least.
-    //
-
     if (*unknownUncompressedSize > 0)
     {
         uLongf inSize  = (uLongf)(*unknownUncompressedSize);
@@ -1613,14 +1450,6 @@ DwaCompressor::compress
         outDataPtr += outSize;
         *unknownCompressedSize = outSize;
     }
-
-    //
-    // Now, pack all the Lossy DCT coefficients into our output
-    // buffer, with Huffman encoding.
-    //
-    // Also, record the compressed size and the number of 
-    // uncompressed componentns we have.
-    //
 
     if (*totalAcUncompressedCount > 0)
     { 
@@ -1663,10 +1492,6 @@ DwaCompressor::compress
         outDataPtr += *acCompressedSize;
     }
 
-    // 
-    // Handle the DC components separately
-    //
-
     if (*totalDcUncompressedCount > 0)
     {
         *dcCompressedSize = _zip->compress
@@ -1676,11 +1501,6 @@ DwaCompressor::compress
 
         outDataPtr += *dcCompressedSize;
     }
-
-    // 
-    // If we have RLE data, first RLE encode it and set the uncompressed
-    // size. Then, deflate the results and set the compressed size.
-    //    
 
     if (*rleRawSize > 0)
     {
@@ -1705,10 +1525,6 @@ DwaCompressor::compress
         outDataPtr       += *rleCompressedSize;
     }
 
-    // 
-    // Flip the counters to XDR format
-    //         
-
     for (int i = 0; i < NUM_SIZES_SINGLE; ++i)
     {
         Int64  src = *(((Int64 *)_outBuffer) + i);
@@ -1717,15 +1533,10 @@ DwaCompressor::compress
         Xdr::write<CharPtrIO> (dst, src);
     }
 
-    //
-    // We're done - compute the number of bytes we packed
-    //
-
     outPtr = _outBuffer;
 
     return static_cast<int>(outDataPtr - _outBuffer + 1);
 }
-
 
 int
 DwaCompressor::uncompress
@@ -1741,7 +1552,6 @@ DwaCompressor::uncompress
                        outPtr);
 }
 
-
 int 
 DwaCompressor::uncompressTile
     (const char *inPtr,
@@ -1751,7 +1561,6 @@ DwaCompressor::uncompressTile
 {
     return uncompress (inPtr, inSize, range, outPtr);
 }
-
 
 int 
 DwaCompressor::uncompress
@@ -2019,7 +1828,6 @@ DwaCompressor::uncompress
         int gChan = _cscSets[csc].idx[1];    
         int bChan = _cscSets[csc].idx[2];    
 
-
         LossyDctDecoderCsc decoder
             (rowPtrs[rChan],
              rowPtrs[gChan],
@@ -2246,7 +2054,6 @@ DwaCompressor::initializeBuffers (size_t &outBufferSize)
             }
             break;
 
-
           case UNKNOWN:
 
             unknownBufferSize += numScanLines() * (_max[0] - _min[0] + 1) *
@@ -2271,7 +2078,6 @@ DwaCompressor::initializeBuffers (size_t &outBufferSize)
         delete _zip;
         _zip = new Zip (maxLossyDctDcSize * numLossyDctChans);
     }
-
 
     maxOutBufferSize += _zip->maxCompressedSize();
 
@@ -2302,7 +2108,6 @@ DwaCompressor::initializeBuffers (size_t &outBufferSize)
             delete[] _rleBuffer;
         _rleBuffer = new char[rleBufferSize];
     }
-
 
     int planarUncBufferSize[NUM_COMPRESSOR_SCHEMES];
     for (int i=0; i<NUM_COMPRESSOR_SCHEMES; ++i)
@@ -2425,7 +2230,6 @@ DwaCompressor::relevantChannelRules (std::vector<Classifier> &rules) const
 
         suffixes.push_back(suffix);
     }
-
     
     for (size_t i = 0; i < _channelRules.size(); ++i) 
     {

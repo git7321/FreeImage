@@ -742,9 +742,6 @@ OutputFile::OutputFile(const OutputPartData* part) : _data(NULL)
 {
     try
     {
-        if (part->header.type() != SCANLINEIMAGE)
-            throw IEX_NAMESPACE::ArgExc("Can't build a OutputFile from a type-mismatched part.");
-
         _data = new Data (part->numThreads);
         _data->_streamData = part->mutex;
         _data->_deleteStream=false;
@@ -1199,11 +1196,6 @@ OutputFile::updatePreviewImage (const PreviewRgba newPixels[])
 {
     Lock lock (*_data->_streamData);
 
-    if (_data->previewPosition <= 0)
-	THROW (IEX_NAMESPACE::LogicExc, "Cannot update preview image pixels. "
-			      "File \"" << fileName() << "\" does not "
-			      "contain a preview image.");
-
     PreviewImageAttribute &pia =
 	_data->header.typedAttribute <PreviewImageAttribute> ("preview");
 
@@ -1243,11 +1235,6 @@ OutputFile::breakScanLine  (int y, int offset, int length, char c)
 
     Int64 position = 
 	_data->lineOffsets[(y - _data->minY) / _data->linesInBuffer];
-
-    if (!position)
-	THROW (IEX_NAMESPACE::ArgExc, "Cannot overwrite scan line " << y << ". "
-			    "The scan line has not yet been stored in "
-			    "file \"" << fileName() << "\".");
 
     _data->_streamData->currentPosition = 0;
     _data->_streamData->os->seekp (position + offset);

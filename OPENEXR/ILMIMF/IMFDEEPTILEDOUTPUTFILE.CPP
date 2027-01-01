@@ -822,7 +822,6 @@ TileBufferTask::execute ()
                 _tileBuffer->tileCoord.ly);
 
         int numScanLines = tileRange.max.y - tileRange.min.y + 1;
-//        int numPixelsPerScanLine = tileRange.max.x - tileRange.min.x + 1;
 
         //
         // Get the bytes for each line.
@@ -875,36 +874,17 @@ TileBufferTask::execute ()
 
         for (int y = tileRange.min.y; y <= tileRange.max.y; ++y)
         {
-            //
-            // Iterate over all image channels.
-            //
-
             for (unsigned int i = 0; i < _ofd->slices.size(); ++i)
             {
                 const TOutSliceInfo &slice = *_ofd->slices[i];
 
-
-                //
-                // Fill the tile buffer with pixel data.
-                //
-
                 if (slice.zero)
                 {
-                    //
-                    // The frame buffer contains no data for this channel.
-                    // Store zeroes in _data->tileBuffer.
-                    //
-
                     fillChannelWithZeroes (writePtr, _ofd->format, slice.type,
                                            bytesPerLine[y - tileRange.min.y]);
                 }
                 else
                 {
-                    //
-                    // The frame buffer contains data for this channel.
-                    //
-
-                
                     int xOffsetForData = slice.xTileCoords ? tileRange.min.x : 0;
                     int yOffsetForData = slice.yTileCoords ? tileRange.min.y : 0;
 
@@ -933,10 +913,6 @@ TileBufferTask::execute ()
             }
         }
 
-        //
-        // Compress the pixel sample count table.
-        //
-
         char* ptr = _tileBuffer->sampleCountTableBuffer;
         Int64 tableDataSize = 0;
         for (int i = tileRange.min.y; i <= tileRange.max.y; i++)
@@ -960,10 +936,6 @@ TileBufferTask::execute ()
                                                     tileRange.min.y,
                                                     _tileBuffer->sampleCountTablePtr);
        }
-       
-        //
-        // If we can't make data shrink (or compression was disabled), then just use the raw data.
-        //
 
         if ( ! _tileBuffer->sampleCountTableCompressor ||
             _tileBuffer->sampleCountTableSize >= _ofd->maxSampleCountTableSize)
@@ -972,16 +944,10 @@ TileBufferTask::execute ()
             _tileBuffer->sampleCountTablePtr = _tileBuffer->sampleCountTableBuffer;
         }
 
-        //
-        // Compress the contents of the tileBuffer,
-        // and store the compressed data in the output file.
-        //
-
         _tileBuffer->dataSize = writePtr - _tileBuffer->buffer;
         _tileBuffer->uncompressedSize = _tileBuffer->dataSize;
         _tileBuffer->dataPtr = _tileBuffer->buffer;
 
-        // (TODO) don't do this all the time.
         if (_tileBuffer->compressor != 0)
             delete _tileBuffer->compressor;
         _tileBuffer->compressor = newTileCompressor
@@ -1006,12 +972,6 @@ TileBufferTask::execute ()
             }
             else if (_ofd->format == Compressor::NATIVE)
             {
-                //
-                // The data did not shrink during compression, but
-                // we cannot write to the file using native format,
-                // so we need to convert the lineBuffer to Xdr.
-                //
-
                 convertToXdr (_ofd, _tileBuffer->buffer, numScanLines,
                               bytesPerLine);
             }
@@ -1037,7 +997,6 @@ TileBufferTask::execute ()
 
 } // namespace
 
-
 DeepTiledOutputFile::DeepTiledOutputFile
     (const char fileName[],
      const Header &header,
@@ -1055,7 +1014,6 @@ DeepTiledOutputFile::DeepTiledOutputFile
         initialize (header);
         _data->_streamData->currentPosition = _data->_streamData->os->tellp();
 
-        // Write header and empty offset table to the file.
         writeMagicNumberAndVersionField(*_data->_streamData->os, _data->header);
         _data->previewPosition = _data->header.writeTo (*_data->_streamData->os, true);
         _data->tileOffsetsPosition = _data->tileOffsets.writeTo (*_data->_streamData->os);
@@ -1081,7 +1039,6 @@ DeepTiledOutputFile::DeepTiledOutputFile
     }
 }
 
-
 DeepTiledOutputFile::DeepTiledOutputFile
     (OPENEXR_IMF_INTERNAL_NAMESPACE::OStream &os,
      const Header &header,
@@ -1099,7 +1056,6 @@ DeepTiledOutputFile::DeepTiledOutputFile
         initialize (header);
         _data->_streamData->currentPosition = _data->_streamData->os->tellp();
 
-        // Write header and empty offset table to the file.
         writeMagicNumberAndVersionField(*_data->_streamData->os, _data->header);
         _data->previewPosition = _data->header.writeTo (*_data->_streamData->os, true);
         _data->tileOffsetsPosition = _data->tileOffsets.writeTo (*_data->_streamData->os);
@@ -1125,7 +1081,6 @@ DeepTiledOutputFile::DeepTiledOutputFile
 
 DeepTiledOutputFile::DeepTiledOutputFile(const OutputPartData* part) 
 {
-   
     try
     {
         _data = new Data (part->numThreads);
@@ -1425,10 +1380,6 @@ DeepTiledOutputFile::writeTiles (int dx1, int dx2, int dy1, int dy2,
     {
         Lock lock (*_data->_streamData);
 
-        if (_data->slices.size() == 0)
-            throw IEX_NAMESPACE::ArgExc ("No frame buffer specified "
-                               "as pixel data source.");
-
         if (!isValidTile (dx1, dy1, lx, ly) || !isValidTile (dx2, dy2, lx, ly))
             throw IEX_NAMESPACE::ArgExc ("Tile coordinates are invalid.");
 
@@ -1570,26 +1521,7 @@ DeepTiledOutputFile::writeTiles (int dx1, int dx2, int dy1, int dy2,
                     dyComp += dY;
                 }
             }
-
-            //
-            // finish all tasks
-            //
         }
-
-        //
-        // Exeption handling:
-        //
-        // TileBufferTask::execute() may have encountered exceptions, but
-        // those exceptions occurred in another thread, not in the thread
-        // that is executing this call to TiledOutputFile::writeTiles().
-        // TileBufferTask::execute() has caught all exceptions and stored
-        // the exceptions' what() strings in the tile buffers.
-        // Now we check if any tile buffer contains a stored exception; if
-        // this is the case then we re-throw the exception in this thread.
-        // (It is possible that multiple tile buffers contain stored
-        // exceptions.  We re-throw the first exception we find and
-        // ignore all others.)
-        //
 
         const string *exception = 0;
 
@@ -1797,10 +1729,6 @@ DeepTiledOutputFile::levelRoundingMode () const
 int
 DeepTiledOutputFile::numLevels () const
 {
-    if (levelMode() == RIPMAP_LEVELS)
-        THROW (IEX_NAMESPACE::LogicExc, "Error calling numLevels() on image "
-                              "file \"" << fileName() << "\" "
-                              "(numLevels() is not defined for RIPMAPs).");
     return _data->numXLevels;
 }
 
@@ -1874,11 +1802,6 @@ DeepTiledOutputFile::levelHeight (int ly) const
 int
 DeepTiledOutputFile::numXTiles (int lx) const
 {
-    if (lx < 0 || lx >= _data->numXLevels)
-        THROW (IEX_NAMESPACE::LogicExc, "Error calling numXTiles() on image "
-                              "file \"" << _data->_streamData->os->fileName() << "\" "
-                              "(Argument is not in valid range).");
-
     return _data->numXTiles[lx];
 }
 
@@ -1886,11 +1809,6 @@ DeepTiledOutputFile::numXTiles (int lx) const
 int
 DeepTiledOutputFile::numYTiles (int ly) const
 {
-   if (ly < 0 || ly >= _data->numYLevels)
-        THROW (IEX_NAMESPACE::LogicExc, "Error calling numXTiles() on image "
-                              "file \"" << _data->_streamData->os->fileName() << "\" "
-                              "(Argument is not in valid range).");
-
     return _data->numYTiles[ly];
 }
 
@@ -1934,9 +1852,6 @@ DeepTiledOutputFile::dataWindowForTile (int dx, int dy, int lx, int ly) const
 {
     try
     {
-        if (!isValidTile (dx, dy, lx, ly))
-            throw IEX_NAMESPACE::ArgExc ("Arguments not in valid range.");
-
         return OPENEXR_IMF_INTERNAL_NAMESPACE::dataWindowForTile (
                 _data->tileDesc,
                 _data->minX, _data->maxX,
@@ -1967,11 +1882,6 @@ void
 DeepTiledOutputFile::updatePreviewImage (const PreviewRgba newPixels[])
 {
     Lock lock (*_data->_streamData);
-
-    if (_data->previewPosition <= 0)
-        THROW (IEX_NAMESPACE::LogicExc, "Cannot update preview image pixels. "
-                              "File \"" << fileName() << "\" does not "
-                              "contain a preview image.");
 
     //
     // Store the new pixels in the header's preview image attribute.
@@ -2021,13 +1931,6 @@ DeepTiledOutputFile::breakTile
     Lock lock (*_data->_streamData);
 
     Int64 position = _data->tileOffsets (dx, dy, lx, ly);
-
-    if (!position)
-        THROW (IEX_NAMESPACE::ArgExc,
-               "Cannot overwrite tile "
-               "(" << dx << ", " << dy << ", " << lx << "," << ly << "). "
-               "The tile has not yet been stored in "
-               "file \"" << fileName() << "\".");
 
     _data->_streamData->currentPosition = 0;
     _data->_streamData->os->seekp (position + offset);

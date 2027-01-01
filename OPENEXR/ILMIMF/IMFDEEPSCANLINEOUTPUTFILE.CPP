@@ -1161,10 +1161,6 @@ DeepScanLineOutputFile::writePixels (int numScanLines)
     {
         Lock lock (*_data->_streamData);
 
-        if (_data->slices.size() == 0)
-            throw IEX_NAMESPACE::ArgExc ("No frame buffer specified "
-                               "as pixel data source.");
-
         //
         // Maintain two iterators:
         //     nextWriteBuffer: next linebuffer to be written to the file

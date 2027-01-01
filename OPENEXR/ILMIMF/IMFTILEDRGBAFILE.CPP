@@ -211,9 +211,6 @@ TiledRgbaOutputFile::ToYa::writeTile (int dx, int dy, int lx, int ly)
 {
     if (_fbBase == 0)
     {
-	THROW (IEX_NAMESPACE::ArgExc, "No frame buffer was specified as the "
-			    "pixel data source for image file "
-			    "\"" << _outputFile.fileName() << "\".");
     }
 
     //

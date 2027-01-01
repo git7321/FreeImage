@@ -124,23 +124,20 @@ int WebPAnimDecoderGetInfo(const WebPAnimDecoder* dec, WebPAnimInfo* info) {
   return 1;
 }
 
-// Returns true if the frame covers the full canvas.
 static int IsFullFrame(int width, int height, int canvas_width,
                        int canvas_height) {
   return (width == canvas_width && height == canvas_height);
 }
 
-// Clear the canvas to transparent.
 static int ZeroFillCanvas(uint8_t* buf, uint32_t canvas_width,
                           uint32_t canvas_height) {
   const uint64_t size =
-      (uint64_t)canvas_width * canvas_height * NUM_CHANNELS * sizeof(*buf);
+     (uint64_t)canvas_width * canvas_height * NUM_CHANNELS * sizeof(*buf);
   if (size != (size_t)size) return 0;
   memset(buf, 0, (size_t)size);
   return 1;
 }
 
-// Clear given frame rectangle to transparent.
 static void ZeroFillFrameRect(uint8_t* buf, int buf_stride, int x_offset,
                               int y_offset, int width, int height) {
   int j;
@@ -152,7 +149,6 @@ static void ZeroFillFrameRect(uint8_t* buf, int buf_stride, int x_offset,
   }
 }
 
-// Copy width * height pixels from 'src' to 'dst'.
 static int CopyCanvas(const uint8_t* src, uint8_t* dst,
                       uint32_t width, uint32_t height) {
   const uint64_t size = (uint64_t)width * height * NUM_CHANNELS;
@@ -162,7 +158,6 @@ static int CopyCanvas(const uint8_t* src, uint8_t* dst,
   return 1;
 }
 
-// Returns true if the current frame is a key-frame.
 static int IsKeyFrame(const WebPIterator* const curr,
                       const WebPIterator* const prev,
                       int prev_frame_was_key_frame,
@@ -191,7 +186,6 @@ static uint8_t BlendChannelNonPremult(uint32_t src, uint8_t src_a,
   return (blend_unscaled * scale) >> 24;
 }
 
-// Blend 'src' over 'dst' assuming they are NOT pre-multiplied by alpha.
 static uint32_t BlendPixelNonPremult(uint32_t src, uint32_t dst) {
   const uint8_t src_a = (src >> 24) & 0xff;
 
@@ -224,12 +218,11 @@ static void BlendPixelRowNonPremult(uint32_t* const src,
   for (i = 0; i < num_pixels; ++i) {
     const uint8_t src_alpha = (src[i] >> 24) & 0xff;
     if (src_alpha != 0xff) {
-      src[i] = BlendPixelNonPremult(src[i], dst[i]);
+     src[i] = BlendPixelNonPremult(src[i], dst[i]);
     }
   }
 }
 
-// Individually multiply each channel in 'pix' by 'scale'.
 static WEBP_INLINE uint32_t ChannelwiseMultiply(uint32_t pix, uint32_t scale) {
   uint32_t mask = 0x00FF00FF;
   uint32_t rb = ((pix & mask) * scale) >> 8;
@@ -237,7 +230,6 @@ static WEBP_INLINE uint32_t ChannelwiseMultiply(uint32_t pix, uint32_t scale) {
   return (rb & mask) | (ag & ~mask);
 }
 
-// Blend 'src' over 'dst' assuming they are pre-multiplied by alpha.
 static uint32_t BlendPixelPremult(uint32_t src, uint32_t dst) {
   const uint8_t src_a = (src >> 24) & 0xff;
   return src + ChannelwiseMultiply(dst, 256 - src_a);
@@ -249,7 +241,7 @@ static void BlendPixelRowPremult(uint32_t* const src, const uint32_t* const dst,
   for (i = 0; i < num_pixels; ++i) {
     const uint8_t src_alpha = (src[i] >> 24) & 0xff;
     if (src_alpha != 0xff) {
-      src[i] = BlendPixelPremult(src[i], dst[i]);
+     src[i] = BlendPixelPremult(src[i], dst[i]);
     }
   }
 }
@@ -301,13 +293,11 @@ int WebPAnimDecoderGetNext(WebPAnimDecoder* dec,
   height = dec->info_.canvas_height;
   blend_row = dec->blend_func_;
 
-  // Get compressed frame.
   if (!WebPDemuxGetFrame(dec->demux_, dec->next_frame_, &iter)) {
     return 0;
   }
   timestamp = dec->prev_frame_timestamp_ + iter.duration;
 
-  // Initialize.
   is_key_frame = IsKeyFrame(&iter, &dec->prev_iter_,
                             dec->prev_frame_was_keyframe_, width, height);
   if (is_key_frame) {
@@ -321,7 +311,6 @@ int WebPAnimDecoderGetNext(WebPAnimDecoder* dec,
     }
   }
 
-  // Decode.
   {
     const uint8_t* in = iter.fragment.bytes;
     const size_t in_size = iter.fragment.size;
@@ -373,7 +362,6 @@ int WebPAnimDecoderGetNext(WebPAnimDecoder* dec,
     }
   }
 
-  // Update info of the previous frame and dispose it for the next iteration.
   dec->prev_frame_timestamp_ = timestamp;
   WebPDemuxReleaseIterator(&dec->prev_iter_);
   dec->prev_iter_ = iter;

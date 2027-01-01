@@ -409,26 +409,9 @@ readPixelData (InputStreamMutex *streamData,
                Int64 &packedDataSize,
                Int64 &unpackedDataSize)
 {
-    //
-    // Read a single line buffer from the input file.
-    //
-    // If the input file is not memory-mapped, we copy the pixel data into
-    // into the array pointed to by buffer.  If the file is memory-mapped,
-    // then we change where buffer points to instead of writing into the
-    // array (hence buffer needs to be a reference to a char *).
-    //
-
     int lineBufferNumber = (minY - ifd->minY) / ifd->linesInBuffer;
 
     Int64 lineOffset = ifd->lineOffsets[lineBufferNumber];
-
-    if (lineOffset == 0)
-        THROW (IEX_NAMESPACE::InputExc, "Scan line " << minY << " is missing.");
-
-    //
-    // Seek to the start of the scan line in the file,
-    // if necessary.
-    //
 
     if (!isMultiPart(ifd->version))
     {
@@ -437,23 +420,11 @@ readPixelData (InputStreamMutex *streamData,
     }
     else
     {
-        //
-        // In a multi-part file, the file pointer may have been moved by
-        // other parts, so we have to ask tellg() where we are.
-        //
         if (streamData->is->tellg() != ifd->lineOffsets[lineBufferNumber])
             streamData->is->seekg (lineOffset);
     }
 
-    //
-    // Read the data block's header.
-    //
-
     int yInFile;
-
-    //
-    // Read the part number when we are dealing with a multi-part file.
-    //
 
     if (isMultiPart(ifd->version))
     {
@@ -466,24 +437,10 @@ readPixelData (InputStreamMutex *streamData,
 
     OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*streamData->is, yInFile);
 
-    if (yInFile != minY)
-        throw IEX_NAMESPACE::InputExc ("Unexpected data block y coordinate.");
-
     Int64 sampleCountTableSize;
     OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*streamData->is, sampleCountTableSize);
     OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*streamData->is, packedDataSize);
     OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*streamData->is, unpackedDataSize);
-
-
-    //
-    // We make a check on the data size requirements here.
-    // Whilst we wish to store 64bit sizes on disk, not all the compressors
-    // have been made to work with such data sizes and are still limited to
-    // using signed 32 bit (int) for the data size. As such, this version
-    // insists that we validate that the data size does not exceed the data
-    // type max limit.
-    // @TODO refactor the compressor code to ensure full 64-bit support.
-    //
 
     int compressorMaxDataSize = std::numeric_limits<int>::max();
     if (packedDataSize   > Int64(compressorMaxDataSize) ||
@@ -505,29 +462,16 @@ readPixelData (InputStreamMutex *streamData,
         buffer = streamData->is->readMemoryMapped (packedDataSize);
     else
     {
-        // (TODO) check if the packed data size is too big?
-        // (TODO) better memory management. Don't delete buffer all the time.
         if (buffer != 0) delete[] buffer;
         buffer = new char[packedDataSize];
         streamData->is->read (buffer, packedDataSize);
     }
-
-    //
-    // Keep track of which scan line is the next one in
-    // the file, so that we can avoid redundant seekg()
-    // operations (seekg() can be fairly expensive).
-    //
 
     if (ifd->lineOrder == INCREASING_Y)
         ifd->nextLineBufferMinY = minY + ifd->linesInBuffer;
     else
         ifd->nextLineBufferMinY = minY - ifd->linesInBuffer;
 }
-
-//
-// A LineBufferTask encapsulates the task uncompressing a set of
-// scanlines (line buffer) and copying them into the frame buffer.
-//
 
 class LineBufferTask : public Task
 {
@@ -568,26 +512,16 @@ LineBufferTask::LineBufferTask
     // empty
 }
 
-
 LineBufferTask::~LineBufferTask ()
 {
-    //
-    // Signal that the line buffer is now free
-    //
-
     _lineBuffer->post ();
 }
-
 
 void
 LineBufferTask::execute ()
 {
     try
     {
-        //
-        // Uncompress the data, if necessary
-        //
-
         if (_lineBuffer->uncompressedData == 0)
         {
             Int64 uncompressedSize = 0;
@@ -599,12 +533,6 @@ LineBufferTask::execute ()
             {
                 uncompressedSize += (int) _ifd->bytesPerLine[i];
             }
-
-            //
-            // Create the compressor everytime when we want to use it,
-            // because we don't know maxBytesPerLine beforehand.
-            // (TODO) optimize this. don't do this every time.
-            //
 
             if (_lineBuffer->compressor != 0)
                 delete _lineBuffer->compressor;
@@ -631,11 +559,6 @@ LineBufferTask::execute ()
             }
             else
             {
-                //
-                // If the line is uncompressed, it's in XDR format,
-                // regardless of the compressor's output format.
-                //
-
                 _lineBuffer->format = Compressor::XDR;
                 _lineBuffer->uncompressedData = _lineBuffer->buffer;
             }
@@ -658,12 +581,6 @@ LineBufferTask::execute ()
 
         for (int y = yStart; y != yStop; y += dy)
         {
-            //
-            // Convert one scan line's worth of pixel data back
-            // from the machine-independent representation, and
-            // store the result in the frame buffer.
-            //
-
             const char *readPtr = _lineBuffer->uncompressedData +
                                   _ifd->offsetInLineBuffer[y - _ifd->minY];
 
@@ -758,14 +675,6 @@ newLineBufferTask
      int scanLineMin,
      int scanLineMax)
 {
-    //
-    // Wait for a line buffer to become available, fill the line
-    // buffer with raw data from the file if necessary, and create
-    // a new LineBufferTask whose execute() method will uncompress
-    // the contents of the buffer and copy the pixels into the
-    // frame buffer.
-    //
-
     LineBuffer *lineBuffer = ifd->getLineBuffer (number);
 
     try
@@ -799,12 +708,6 @@ newLineBufferTask
     }
     catch (...)
     {
-        //
-        // Reading from the file caused an exception.
-        // Signal that the line buffer is free, and
-        // re-throw the exception.
-        //
-
         lineBuffer->exception = "unrecognized exception";
         lineBuffer->hasException = true;
         lineBuffer->number = -1;
@@ -900,20 +803,16 @@ void DeepScanLineInputFile::initialize(const Header& header)
                     
             }
         }
-        
     }
     catch (...)
     {
-        // Don't delete _data here, leave that to caller
         throw;
     }
 }
 
-
 DeepScanLineInputFile::DeepScanLineInputFile(InputPartData* part)
     
 {
-
     _data = new Data(part->numThreads);
     _data->_deleteStream=false;
     _data->_streamData = part->mutex;
@@ -933,7 +832,6 @@ DeepScanLineInputFile::DeepScanLineInputFile(InputPartData* part)
 
     _data->partNumber = part->partNumber;
 }
-
 
 DeepScanLineInputFile::DeepScanLineInputFile
     (const char fileName[], int numThreads)
@@ -963,9 +861,6 @@ DeepScanLineInputFile::DeepScanLineInputFile
         throw;
     }
 
-    // 
-    // not multiPart - allocate stream data and intialise as normal
-    //
     try
     { 
         _data->_streamData = new InputStreamMutex();
@@ -1007,7 +902,6 @@ DeepScanLineInputFile::DeepScanLineInputFile
     }
 }
 
-
 DeepScanLineInputFile::DeepScanLineInputFile
     (const Header &header,
      OPENEXR_IMF_INTERNAL_NAMESPACE::IStream *is,
@@ -1042,7 +936,6 @@ DeepScanLineInputFile::DeepScanLineInputFile
                      _data->lineOffsets,
                      _data->fileIsComplete);
 }
-
 
 DeepScanLineInputFile::~DeepScanLineInputFile ()
 {
@@ -1088,7 +981,6 @@ void DeepScanLineInputFile::multiPartInitialize(InputPartData* part)
     _data->partNumber = part->partNumber;
     
 }
-
 
 const char *
 DeepScanLineInputFile::fileName () const
@@ -1136,11 +1028,6 @@ DeepScanLineInputFile::setFrameBuffer (const DeepFrameBuffer &frameBuffer)
                                 "subsampling factors.");
     }
 
-    //
-    // Store the pixel sample count table.
-    // (TODO) Support for different sampling rates?
-    //
-
     const Slice& sampleCountSlice = frameBuffer.getSampleCountSlice();
     if (sampleCountSlice.base == 0)
     {
@@ -1165,12 +1052,6 @@ DeepScanLineInputFile::setFrameBuffer (const DeepFrameBuffer &frameBuffer)
     {
         while (i != channels.end() && strcmp (i.name(), j.name()) < 0)
         {
-            //
-            // Channel i is present in the file but not
-            // in the frame buffer; data for channel i
-            // will be skipped during readPixels().
-            //
-
             slices.push_back (new InSliceInfo (i.channel().type,
                                                NULL,
                                                i.channel().type,
@@ -1189,11 +1070,6 @@ DeepScanLineInputFile::setFrameBuffer (const DeepFrameBuffer &frameBuffer)
 
         if (i == channels.end() || strcmp (i.name(), j.name()) > 0)
         {
-            //
-            // Channel i is present in the frame buffer, but not in the file.
-            // In the frame buffer, slice j will be filled with a default value.
-            //
-
             fill = true;
         }
 
@@ -1260,23 +1136,11 @@ DeepScanLineInputFile::readPixels (int scanLine1, int scanLine2)
     {
         Lock lock (*_data->_streamData);
 
-        if (_data->slices.size() == 0)
-            throw IEX_NAMESPACE::ArgExc ("No frame buffer specified "
-                               "as pixel data destination.");
-
         int scanLineMin = min (scanLine1, scanLine2);
         int scanLineMax = max (scanLine1, scanLine2);
 
-        if (scanLineMin < _data->minY || scanLineMax > _data->maxY)
-            throw IEX_NAMESPACE::ArgExc ("Tried to read scan line outside "
-                               "the image file's data window.");
-
         for (int i = scanLineMin; i <= scanLineMax; i++)
         {
-            if (_data->gotSampleCount[i - _data->minY] == false)
-                throw IEX_NAMESPACE::ArgExc ("Tried to read scan line without "
-                                   "knowing the sample counts, please"
-                                   "read the sample counts first.");
         }
 
         int start, stop, dl;
@@ -1350,9 +1214,6 @@ DeepScanLineInputFile::rawPixelData (int firstScanLine,
     
     Int64 lineOffset = _data->lineOffsets[lineBufferNumber];
     
-    if (lineOffset == 0)
-        THROW (IEX_NAMESPACE::InputExc, "Scan line " << minY << " is missing.");
-    
     
     // enter the lock here - prevent another thread reseeking the file during read
     Lock lock (*_data->_streamData);
@@ -1384,9 +1245,6 @@ DeepScanLineInputFile::rawPixelData (int firstScanLine,
     }
     
     OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*_data->_streamData->is, yInFile);
-    
-    if (yInFile != minY)
-        throw IEX_NAMESPACE::InputExc ("Unexpected data block y coordinate.");
     
     Int64 sampleCountTableSize;
     Int64 packedDataSize;
@@ -1433,9 +1291,6 @@ DeepScanLineInputFile::rawPixelData (int firstScanLine,
         if (_data->nextLineBufferMinY == minY)
             _data->_streamData->is->seekg (lineOffset);
     }
-    
-    // leave lock here
-    
 }
 
 void DeepScanLineInputFile::readPixels (const char* rawPixelData, 
@@ -1450,13 +1305,6 @@ void DeepScanLineInputFile::readPixels (const char* rawPixelData,
     Int64 sampleCountTableDataSize=*(Int64 *) (rawPixelData+4);
     Int64 packedDataSize = *(Int64 *) (rawPixelData+12);
     Int64 unpackedDataSize = *(Int64 *) (rawPixelData+20);
-
-    
-    
-    //
-    // Uncompress the data, if necessary
-    //
-    
     
     Compressor * decomp = NULL;
     const char * uncompressed_data;
@@ -1474,15 +1322,9 @@ void DeepScanLineInputFile::readPixels (const char* rawPixelData,
     }
     else
     {
-        //
-        // If the line is uncompressed, it's in XDR format,
-        // regardless of the compressor's output format.
-        //
-        
         format = Compressor::XDR;
         uncompressed_data = rawPixelData+28+sampleCountTableDataSize;
     }
-  
     
     int yStart, yStop, dy;
     
@@ -1499,15 +1341,9 @@ void DeepScanLineInputFile::readPixels (const char* rawPixelData,
         dy = -1;
     }
     
-    
-    
     const char* samplecount_base = frameBuffer.getSampleCountSlice().base;
     int samplecount_xstride = frameBuffer.getSampleCountSlice().xStride;
     int samplecount_ystride = frameBuffer.getSampleCountSlice().yStride;
-    
-    //
-    // For each line within the block, get the count of bytes.
-    //
     
     int minYInLineBuffer = data_scanline;
     int maxYInLineBuffer = min(minYInLineBuffer + _data->linesInBuffer - 1, _data->maxY);
@@ -1715,9 +1551,6 @@ readSampleCountForLineBlock(InputStreamMutex* streamData,
     {
         int partNumber;
         OPENEXR_IMF_INTERNAL_NAMESPACE::Xdr::read <OPENEXR_IMF_INTERNAL_NAMESPACE::StreamIO> (*streamData->is, partNumber);
-
-        if (partNumber != data->partNumber)
-            throw IEX_NAMESPACE::ArgExc("Unexpected part number.");
     }
 
     int minY;
@@ -1726,9 +1559,6 @@ readSampleCountForLineBlock(InputStreamMutex* streamData,
     //
     // Check the correctness of minY.
     //
-
-    if (minY != data->minY + lineBlockId * data->linesInBuffer)
-        throw IEX_NAMESPACE::ArgExc("Unexpected data block y coordinate.");
 
     int maxY;
     maxY = min(minY + data->linesInBuffer - 1, data->maxY);
@@ -1850,10 +1680,6 @@ DeepScanLineInputFile::readPixelSampleCounts (int scanline1, int scanline2)
 
         int scanLineMin = min (scanline1, scanline2);
         int scanLineMax = max (scanline1, scanline2);
-
-        if (scanLineMin < _data->minY || scanLineMax > _data->maxY)
-            throw IEX_NAMESPACE::ArgExc ("Tried to read scan line sample counts outside "
-                               "the image file's data window.");
 
         for (int i = scanLineMin; i <= scanLineMax; i++)
         {

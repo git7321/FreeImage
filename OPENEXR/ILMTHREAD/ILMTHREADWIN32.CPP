@@ -86,9 +86,6 @@ Thread::start ()
 {
     unsigned id;
     _thread = (HANDLE)::_beginthreadex (0, 0, &threadLoop, this, 0, &id);
-
-    if (_thread == 0)
-        IEX_NAMESPACE::throwErrnoExc ("Cannot create new thread (%T).");
 }
 
 
